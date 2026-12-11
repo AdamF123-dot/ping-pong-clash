@@ -91,3 +91,10 @@ Po wejściu do aplikacji pojawia się pytanie „W co dzisiaj gramy?” z wybore
 - **Medale darta** (44): mecze i wygrane, legi i sety, kolejki 100+/140+/180, wykończenia, dziewiątki, triple 20, bullseye, punkty i rzutki, średnie, Around the Clock oraz wygrane z botem. Widać je w profilu gracza w trybie Dart, a nowy medal pojawia się w komunikacie po zapisaniu meczu. Kolejny gadżet i postęp widać w profilu gracza i w edytorze awatara.
 - **Zestawy rzutek**: każdy gracz ma swoje zestawy (nazwa, waga w gramach, korpus: kolor, kształt i nacięcia, shaft: kolor i rodzaj, lotki: kolor, drugi kolor, 11 kształtów m.in. z wgłębieniami, zygzak, piórko, 9 wzorów m.in. wgłębienia, kropki, tarcza, oraz 5 rodzajów grotów), które tworzy i edytuje w profilu w trybie Dart. Przed każdym meczem (301/501/701 i Around the Clock) trzeba wybrać zestaw, bez tego nie da się zacząć. Zestaw widać przy nicku gracza, a każda rzucona rzutka w kolejce pojawia się jako rysunek dart z jego kolorami i „wbija się” w pole. Zestaw zapisuje się w meczu (widać go w Historii), a w profilu są statystyki każdego zestawu: mecze, % wygranych, średnia i 180, z gwiazdką przy najlepszym.
 - Mecze darta synchronizują się tak samo jak Ping Pong (nowa kolekcja `darts`).
+
+## Dart: klejnoty, paczki, misje i ulepszenia zestawu
+
+- Monety są tylko w Ping Pongu; w darcie zamiast nich są **klejnoty** (za legi, sety, mecze, 180, leg w minimum rzutów, medale i misje).
+- Zakładka **Sklep** w darcie: **paczki** (brązowa, srebrna, złota, mistrza) z gadżetami awatara i ulepszeniami zestawu rzutek, animacja otwierania, powtórki wracają jako klejnoty.
+- Paczki dostaje się za nowy **poziom w darcie** (co 2000 pkt), **misje dnia i tygodnia**, pierwszy mecz i **medale**; paczki można też kupić za klejnoty.
+- **Ulepszenia zestawu** (kształty lotek, wzory, groty, shafty, korpusy, nacięcia) odblokowują się punktami rzuconymi w darcie (od 5 000) albo wypadają w paczkach.
