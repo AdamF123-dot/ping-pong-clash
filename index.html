@@ -236,7 +236,7 @@ select{background:var(--surface2);border:1.5px solid var(--line);border-radius:1
 .dkit{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);margin:2px 0 4px}.dkit span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dslot{flex-direction:column;gap:0;line-height:1.1}.dslot .dartsvg{display:block;margin-top:2px}.dslot span{font-size:.8rem}
 @keyframes dstick{0%{transform:translateX(26px) rotate(-8deg);opacity:0}60%{transform:translateX(-3px) rotate(2deg);opacity:1}100%{transform:none}}.dslot.nw .dartsvg{animation:dstick .35s ease-out}
-.kseg{flex-wrap:wrap;height:auto}.kseg button.klock{opacity:.55;cursor:not-allowed}.kseg button small{font-weight:600;opacity:.8}.kseg button{flex:0 0 auto}.kits{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.kitpick{margin-top:8px}.kit{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border:2px solid var(--line);border-radius:14px;background:var(--surface2);cursor:pointer;font:inherit;color:inherit;min-width:104px}.kit.on{border-color:#ff7a1a;box-shadow:0 0 0 2px #ff7a1a55}.kit.add{justify-content:center;border-style:dashed;color:var(--muted);font-weight:700}.kit span{font-weight:800;font-size:.85rem}.kit small{color:var(--muted)}
+.kcase{background:#15151f;border-radius:14px;padding:10px;margin:10px 0;box-shadow:inset 0 0 0 2px #2b2d42}.kcl{color:#9aa7b4;font-size:.75rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}.kcg{background:#8a1020;border-radius:8px;padding:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.kcs{background:#5e0a16;border-radius:6px;min-height:26px;display:flex;align-items:center;justify-content:center;padding:2px}.kcs svg{max-width:100%;height:auto;transform:rotate(-12deg)}.kseg{flex-wrap:wrap;height:auto}.kseg button.klock{opacity:.55;cursor:not-allowed}.kseg button small{font-weight:600;opacity:.8}.kseg button{flex:0 0 auto}.kits{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}.kitpick{margin-top:8px}.kit{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border:2px solid var(--line);border-radius:14px;background:var(--surface2);cursor:pointer;font:inherit;color:inherit;min-width:104px}.kit.on{border-color:#ff7a1a;box-shadow:0 0 0 2px #ff7a1a55}.kit.add{justify-content:center;border-style:dashed;color:var(--muted);font-weight:700}.kit span{font-weight:800;font-size:.85rem}.kit small{color:var(--muted)}
 .kitlist{display:flex;flex-direction:column;gap:10px}.kitrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.kit-ic{background:var(--surface2);border-radius:12px;padding:6px 8px}.kprev{display:flex;justify-content:center;padding:18px 0;background:var(--surface2);border-radius:16px}.kmeta{display:inline-flex;align-items:center;gap:4px}
 .d9{font-style:normal;font-weight:900;font-size:.68rem;background:#c0392b;color:#fff;border-radius:6px;padding:1px 6px;line-height:1.3}
 .dstg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.dst{background:var(--surface2);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.dst b{font-size:1.15rem}.dst span{font-size:.75rem;color:var(--muted)}
@@ -1441,19 +1441,20 @@ const DFS=[['std','Standard'],['slim','Smukły'],['kite','Latawiec'],['round','O
 const BOTKIT={id:'bot',n:'Zestaw bota',g:20,b:'#7a8794',s:'#ff7a1a',f:'#ff7a1a',fs:'slim'};
 const kitsOf=id=>((S.players[id]||{}).kits)||[];
 const DFSH=[['std','Standard'],['slim','Smukły'],['kite','Latawiec'],['round','Okrągły'],['pear','Gruszka'],['fan','Wachlarz'],['shield','Tarcza'],['scal','Z wgłębieniami'],['zig','Zygzak'],['wave','Falisty'],['leaf','Piórko']];
-const DFP=[['none','Gładkie'],['stripe','Pasek'],['half','Dwukolorowe'],['diag','Ukośne pasy'],['dots','Kropki'],['dimple','Wgłębienia'],['star','Gwiazdki'],['feather','Piórko'],['bull','Tarcza']];
+const DFP=[['none','Gładkie'],['stripe','Pasek'],['half','Dwukolorowe'],['diag','Ukośne pasy'],['dots','Kropki'],['dimple','Wgłębienia'],['star','Gwiazdki'],['feather','Piórko'],['bull','Tarcza'],['rose','Róże'],['swirl','Wir'],['skull','Czaszka'],['curl','Złoty zawijas']];
 const DTIP=[['steel','Stalowy'],['soft','Miękki'],['long','Długi'],['fat','Gruby'],['ball','Kulkowy']];
-const DSH=[['std','Prosty'],['thin','Cienki'],['fat','Gruby'],['spin','Ruchomy']];
-const DBS=[['str','Walec'],['torp','Torpeda'],['bomb','Bomba'],['slim','Smukły'],['bulge','Beczka']];
-const DGR=[['rings','Pierścienie'],['knurl','Krata'],['spiral','Skos'],['dots','Kropki'],['none','Gładki']];
-const KDEF={fp:'none',f2:'#f8f9fa',tp:'steel',sh:'std',bs:'str',gr:'rings',fs:'std'};
+const DSH=[['std','Prosty'],['thin','Cienki'],['fat','Gruby'],['spin','Ruchomy'],['rings','Z pierścieniami'],['groove','Anodowany z nacięciami']];
+const DBS=[['str','Walec'],['torp','Torpeda'],['bomb','Bomba'],['slim','Smukły'],['bulge','Beczka'],['bamboo','Bambus']];
+const DGR=[['rings','Pierścienie'],['knurl','Krata'],['spiral','Skos'],['dots','Kropki'],['deep','Głębokie rowki'],['ribs','Szerokie żebra'],['none','Gładki']];
+const DBF=[['std','Kolor lakieru'],['nickel','Nikiel'],['tit','Czarny tytan'],['gold','Złoto']];
+const KDEF={fp:'none',f2:'#f8f9fa',tp:'steel',sh:'std',bs:'str',gr:'rings',fs:'std',bf:'std'};
 let DSN=0;
 function dartSvg(k,w){
   k=Object.assign({},KDEF,k||BOTKIT);const n='dk'+(++DSN),E='#15151f',st=`stroke="${E}" stroke-width="1.400" stroke-linejoin="round"`;
   const FL={std:'M3 4L31 15V21L3 32L13 18Z',slim:'M6 8L31 16V20L6 28L12 18Z',kite:'M2 18L16 5L31 15V21L16 31Z',round:'M4 18C4 5 21 5 31 15V21C21 31 4 31 4 18Z',
     pear:'M4 18C2 8 14 3 22 10L31 15V21L22 26C14 33 2 28 4 18Z',fan:'M3 2L31 15V21L3 34L8 18Z',shield:'M2 6H24C28 8 30 12 31 15V21C30 24 28 28 24 30H2Z',
     scal:'M3 4Q8 8 5 11Q9 14 6 18Q9 22 5 25Q8 28 3 32L31 21V15Z',zig:'M2 6L9 12L5 18L9 24L2 30L31 21V15Z',wave:'M3 8Q10 12 5 18Q10 24 3 28Q14 31 31 21V15Q14 5 3 8Z',leaf:'M2 18C6 6 20 4 31 15V21C20 32 6 30 2 18Z'};
-  const BS={str:'M56 11Q56 9 60 9H92Q98 9 98 14V22Q98 27 92 27H60Q56 27 56 25Z',torp:'M56 13Q56 9 62 9L92 12Q98 13 98 16V20Q98 23 92 24L62 27Q56 27 56 23Z',bomb:'M56 9H84Q98 12 98 16V20Q98 24 84 27H56Z',slim:'M56 13Q56 12 60 12H92Q98 12 98 15V21Q98 24 92 24H60Q56 24 56 23Z',bulge:'M58 13Q77 5 96 13V23Q77 31 58 23Z'};
+  const BS={str:'M56 11Q56 9 60 9H92Q98 9 98 14V22Q98 27 92 27H60Q56 27 56 25Z',torp:'M56 13Q56 9 62 9L92 12Q98 13 98 16V20Q98 23 92 24L62 27Q56 27 56 23Z',bomb:'M56 9H84Q98 12 98 16V20Q98 24 84 27H56Z',slim:'M56 13Q56 12 60 12H92Q98 12 98 15V21Q98 24 92 24H60Q56 24 56 23Z',bulge:'M58 13Q77 5 96 13V23Q77 31 58 23Z',bamboo:'M56 14Q58 9 62 9Q66 9 68 12Q70 9 74 9Q78 9 80 12Q82 9 86 9Q90 9 92 12Q94 10 98 14V22Q94 26 92 24Q90 27 86 27Q82 27 80 24Q78 27 74 27Q70 27 68 24Q66 27 62 27Q58 27 56 22Z'};
   const fl=FL[k.fs]||FL.std,bp=BS[k.bs]||BS.str,f2=k.f2;
   const dots=[[7,9],[7,27],[13,18],[19,10],[19,26],[25,14],[25,22]];
   const pat={stripe:`<path d="M0 16H34V20H0Z" fill="${f2}"/>`,half:`<path d="M0 0H34V18H0Z" fill="${f2}"/>`,diag:`<path d="M-2 40L8-4H14L4 40ZM12 40L22-4H28L18 40Z" fill="${f2}"/>`,
@@ -1461,21 +1462,27 @@ function dartSvg(k,w){
     dimple:dots.map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="2.300" fill="rgba(0,0,0,.3)"/><circle cx="${a[0]-.6}" cy="${a[1]-.6}" r=".9" fill="rgba(255,255,255,.55)"/>`).join(''),
     star:`<path transform="translate(14 18) scale(.62)" d="M0-10L3-3.400 10-3 5 2.400 6.600 9.600 0 6-6.600 9.600-5 2.400-10-3-3-3.400Z" fill="${f2}"/><path transform="translate(25 18) scale(.34)" d="M0-10L3-3.400 10-3 5 2.400 6.600 9.600 0 6-6.600 9.600-5 2.400-10-3-3-3.400Z" fill="${f2}"/>`,
     feather:`<path d="M2 18H31" stroke="${f2}" stroke-width="1.300"/>`+[6,11,16,21,26].map(x=>`<path d="M${x} 18L${x+5} 10M${x} 18L${x+5} 26" stroke="${f2}" stroke-width="1" fill="none"/>`).join(''),
+    rose:[[9,11,4],[21,25,4.600],[24,9,2.600]].map(a=>`<g fill="none" stroke="${f2}" stroke-width="1"><circle cx="${a[0]}" cy="${a[1]}" r="${a[2]}"/><circle cx="${a[0]}" cy="${a[1]}" r="${a[2]*.6}"/><path d="M${a[0]-a[2]*.5} ${a[1]}Q${a[0]} ${a[1]-a[2]*.9} ${a[0]+a[2]*.5} ${a[1]}"/></g><path d="M${a[0]-a[2]-4} ${a[1]+a[2]+1}Q${a[0]-a[2]} ${a[1]+a[2]-2} ${a[0]-1} ${a[1]+a[2]+1}Z" fill="${f2}" opacity=".7"/>`).join('')+`<path d="M3 20Q8 18 12 24M14 6Q18 10 18 14" stroke="${f2}" stroke-width=".9" fill="none"/>`,
+    swirl:[0,72,144,216,288].map(a=>`<path transform="rotate(${a} 14 18)" d="M14 18Q22 4 36 12Q26 12 14 18Z" fill="${f2}" opacity=".9"/>`).join('')+`<circle cx="14" cy="18" r="1.600" fill="${f2}"/>`,
+    skull:`<path d="M6 17C6 8 22 8 22 17C22 20 20 21 20 24H8C8 21 6 20 6 17Z" fill="${f2}"/><circle cx="11" cy="16.500" r="2.300" fill="rgba(0,0,0,.65)"/><circle cx="17" cy="16.500" r="2.300" fill="rgba(0,0,0,.65)"/><path d="M13.200 20L14 18.800 14.800 20Z" fill="rgba(0,0,0,.65)"/><path d="M10.500 24V21.500M12.500 24V21.800M14 24V21.800M15.500 24V21.800M17.500 24V21.500" stroke="rgba(0,0,0,.5)" stroke-width=".7"/><circle cx="25" cy="28" r="3" fill="none" stroke="${f2}" stroke-width=".9"/><circle cx="25" cy="28" r="1.700" fill="none" stroke="${f2}" stroke-width=".8"/>`,
+    curl:`<path d="M4 29C3 12 20 8 23 16C25 24 9 25 12 14C14 8 22 8 30 18" fill="none" stroke="url(#${n}g)" stroke-width="2.600" stroke-linecap="round"/><path d="M4 29C3 12 20 8 23 16" fill="none" stroke="#fff6bf" stroke-opacity=".55" stroke-width=".8" stroke-linecap="round"/>`,
     bull:`<circle cx="15" cy="18" r="9" fill="none" stroke="${f2}" stroke-width="2"/><circle cx="15" cy="18" r="4.500" fill="none" stroke="${f2}" stroke-width="1.600"/><circle cx="15" cy="18" r="1.700" fill="${f2}"/>`}[k.fp]||'';
   const grip={rings:'<path d="M66 8V28M72 8V28M78 8V28M84 8V28" stroke="'+E+'" stroke-width="1.200" opacity=".45"/>',
     knurl:Array.from({length:10},(_,j)=>`<path d="M${52+j*5} 6l16 24M${52+j*5} 30l16-24" stroke="${E}" stroke-width=".8" opacity=".4"/>`).join(''),
     spiral:Array.from({length:12},(_,j)=>`<path d="M${50+j*4.500} 6l10 24" stroke="${E}" stroke-width="1" opacity=".4"/>`).join(''),
     dots:Array.from({length:7},(_,a)=>Array.from({length:3},(_,b)=>`<circle cx="${62+a*6}" cy="${13+b*5}" r=".9" fill="${E}" opacity=".5"/>`).join('')).join(''),
+    deep:[63,68,74,80,86,92].map(x=>`<path d="M${x} 7V29" stroke="${E}" stroke-width="2" opacity=".6"/><path d="M${x+1.400} 7V29" stroke="#fff" stroke-width=".8" opacity=".5"/>`).join(''),
+    ribs:Array.from({length:8},(_,j)=>`<path d="M${58+j*5} 6V30" stroke="${E}" stroke-width="2.600" opacity=".3"/>`).join(''),
     none:''}[k.gr]||'';
-  const shaftH={std:6,thin:3.500,fat:9,spin:6}[k.sh]||6,sy=18-shaftH/2;
-  const shaft=`<rect x="31" y="${sy}" width="26" height="${shaftH}" rx="2" fill="${k.s}" ${st}/>`+(k.sh==='spin'?`<rect x="40" y="${sy-1.500}" width="3" height="${shaftH+3}" fill="#f8f9fa" ${st}/><rect x="47" y="${sy-1.500}" width="3" height="${shaftH+3}" fill="#f8f9fa" ${st}/>`:'');
+  const shaftH={std:6,thin:3.500,fat:9,spin:6,rings:6,groove:6}[k.sh]||6,sy=18-shaftH/2;
+  const shaft=`<rect x="31" y="${sy}" width="26" height="${shaftH}" rx="2" fill="${k.s}" ${st}/>`+(k.sh==='spin'?`<rect x="40" y="${sy-1.500}" width="3" height="${shaftH+3}" fill="#f8f9fa" ${st}/><rect x="47" y="${sy-1.500}" width="3" height="${shaftH+3}" fill="#f8f9fa" ${st}/>`:k.sh==='rings'?[34,38.500,43,47.500,52].map(x=>`<rect x="${x}" y="${sy}" width="1.400" height="${shaftH}" fill="#f1f4f8"/>`).join(''):k.sh==='groove'?Array.from({length:12},(_,j)=>`<path d="M${33+j*2} ${sy+.5}V${sy+shaftH-.5}" stroke="#fff" stroke-opacity=".5" stroke-width=".6"/>`).join('')+`<path d="M32 ${sy+1.400}H56" stroke="#fff" stroke-opacity=".6" stroke-width="1"/>`:'');
   const tip={steel:`<path d="M98 14L117 18L98 22Z" fill="#9aa7b4" ${st}/>`,soft:`<path d="M98 13.500L108 15.500Q113 18 108 20.500L98 22.500Z" fill="${k.f}" ${st}/>`,
     long:`<path d="M98 15.500L119 17.300V18.700L98 20.500Z" fill="#9aa7b4" ${st}/><path d="M102 15.700V20.300M106 16V20" stroke="${E}" stroke-width=".8"/>`,fat:`<path d="M98 12L114 16.500Q117 18 114 19.500L98 24Z" fill="#9aa7b4" ${st}/>`,
     ball:`<rect x="98" y="15" width="10" height="6" fill="#9aa7b4" ${st}/><circle cx="112" cy="18" r="3.800" fill="#c0c7d1" ${st}/>`}[k.tp]||'';
-  return`<svg class="dartsvg" viewBox="0 0 120 36" width="${w||70}" height="${(w||70)*.3}" aria-hidden="true"><defs><clipPath id="${n}f"><path d="${fl}"/></clipPath><clipPath id="${n}b"><path d="${bp}"/></clipPath></defs>
+  return`<svg class="dartsvg" viewBox="0 0 120 36" width="${w||70}" height="${(w||70)*.3}" aria-hidden="true"><defs><linearGradient id="${n}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#e0b21e"/><stop offset="1" stop-color="#a07810"/></linearGradient><linearGradient id="${n}m" x1="0" y1="0" x2="0" y2="1">${({nickel:['#f4f6f8','#aab4bf','#6f7c89','#cfd6dd'],tit:['#5a5f6c','#15151f','#2b2d36','#656b78'],gold:['#fff1a8','#e0b21e','#a07810','#f0d064']}[k.bf]||[]).map((c,i,a)=>`<stop offset="${i/(a.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient><clipPath id="${n}f"><path d="${fl}"/></clipPath><clipPath id="${n}b"><path d="${bp}"/></clipPath></defs>
    <path d="${fl}" fill="${k.f}"/><g clip-path="url(#${n}f)">${pat}</g><path d="${fl}" fill="none" ${st}/>${k.fs==='leaf'&&k.fp==='none'?`<path d="M3 18H30M8 18L13 11M8 18L13 25M15 18L20 11M15 18L20 25M22 18L27 13M22 18L27 23" stroke="${E}" stroke-width=".8" opacity=".5" fill="none"/>`:''}
-   ${shaft}<path d="${bp}" fill="${k.b}"/><g clip-path="url(#${n}b)">${grip}<path d="M60 12H94" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/></g><path d="${bp}" fill="none" ${st}/>${tip}</svg>`}
-const kitSnap=k=>k?Object.assign({id:k.id,n:k.n,g:k.g,b:k.b,s:k.s,f:k.f},{fs:k.fs||'std',fp:k.fp||'none',f2:k.f2||'#f8f9fa',tp:k.tp||'steel',sh:k.sh||'std',bs:k.bs||'str',gr:k.gr||'rings'}):null;
+   ${shaft}<path d="${bp}" fill="${k.bf&&k.bf!=='std'?`url(#${n}m)`:k.b}"/><g clip-path="url(#${n}b)">${grip}<path d="M60 12H94" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/></g><path d="${bp}" fill="none" ${st}/>${tip}</svg>`}
+const kitSnap=k=>k?Object.assign({id:k.id,n:k.n,g:k.g,b:k.b,s:k.s,f:k.f},{fs:k.fs||'std',fp:k.fp||'none',f2:k.f2||'#f8f9fa',tp:k.tp||'steel',sh:k.sh||'std',bs:k.bs||'str',gr:k.gr||'rings',bf:k.bf||'std'}):null;
 const liveKit=(L,i)=>L.bot&&i===L.bot.i?BOTKIT:((L.kit&&L.kit[i]&&kitsOf(L.ps[i]).find(x=>x.id===L.kit[i]))||null);
 const kitLn=(L,i)=>{const k=liveKit(L,i);return k?`<div class="dkit">${dartSvg(k,44)}<span>${esc(k.n)} · ${k.g} g</span></div>`:''};
 function viewKedit(){
@@ -1486,6 +1493,7 @@ function viewKedit(){
    <label class="lbl" for="k-g" style="margin:0">Waga rzutki w gramach</label><input id="k-g" type="number" inputmode="numeric" min="10" max="60" step="1" value="${e.g}"></div>
    <div><div class="grp"><span class="lbl">Korpus: kolor</span>${sw('b',DBAR)}</div>
    <div class="grp"><span class="lbl">Korpus: kształt</span>${sg('bs',DBS)}</div>
+   <div class="grp"><span class="lbl">Korpus: wykończenie metalu</span>${sg('bf',DBF)}</div>
    <div class="grp"><span class="lbl">Korpus: nacięcia (grip)</span>${sg('gr',DGR)}</div>
    <div class="grp"><span class="lbl">Shaft: kolor</span>${sw('s',DFC.concat([['#2b2d42','granatowy'],['#c0c7d1','srebrny']]))}</div>
    <div class="grp"><span class="lbl">Shaft: rodzaj</span>${sg('sh',DSH)}</div>
@@ -1501,11 +1509,14 @@ function dKitStats(pid){
     const d=dDerive(dRec(m)),x=d.pst[i],o=out[k.id]||(out[k.id]={g:0,w:0,darts:0,pts:0,v180:0,legW:0});
     o.g++;if(d.winner===i)o.w++;o.darts+=x.darts;o.pts+=x.pts;o.v180+=x.v180;o.legW+=x.legW});
   return out}
+function kitCase(ks){
+  if(!ks.length)return'';const sl=[];for(let i=0;i<12;i++)sl.push(ks[Math.floor(i/3)%ks.length]&&i<ks.length*3?ks[Math.floor(i/3)]:null);
+  return`<div class="kcase" role="img" aria-label="Etui na 12 rzutek"><div class="kcl">Etui na 12 rzutek</div><div class="kcg">${sl.map(k=>`<div class="kcs">${k?dartSvg(k,70):''}</div>`).join('')}</div></div>`}
 function viewKits(pid){
   const ks=kitsOf(pid),st=dKitStats(pid),best=ks.map(k=>st[k.id]&&st[k.id].darts>=30?3*st[k.id].pts/st[k.id].darts:0),mx=Math.max(0,...best);
   return`<section class="card stack"><div class="row" style="justify-content:space-between"><h3>Zestawy rzutek</h3><button class="btn sm" data-act="knew" data-pid="${pid}">+ Nowy zestaw</button></div>
    ${ks.length?`<div class="kitlist">${ks.map((k,i)=>{const o=st[k.id],av=o&&o.darts?3*o.pts/o.darts:0;return`<div class="kitrow"><div class="kit-ic">${dartSvg(k,92)}</div><div style="flex:1;min-width:0"><b>${esc(k.n)}${mx&&best[i]===mx&&ks.length>1?' ⭐':''}</b><div class="muted" style="font-size:.85rem">${k.g} g${o?` · ${o.g} ${plural(o.g,'mecz','mecze','meczów')} · ${Math.round(100*o.w/o.g)}% wygranych · śr. ${f1d(av)} · 180: ${o.v180}`:' · jeszcze nie użyty w meczu'}</div></div>
-    <button class="btn sm" data-act="kedit" data-pid="${pid}" data-id="${k.id}">Edytuj</button><button class="btn sm danger ${ui.confirm==='kd'+k.id?'ask':''}" data-act="kdel" data-pid="${pid}" data-id="${k.id}">${ui.confirm==='kd'+k.id?'Usunąć?':'Usuń'}</button></div>`}).join('')}</div><p class="muted" style="font-size:.85rem">Przed każdym meczem wybierasz, którym zestawem rzucasz. Gwiazdka oznacza zestaw z najlepszą średnią (po co najmniej 30 rzutkach).</p>`
+    <button class="btn sm" data-act="kedit" data-pid="${pid}" data-id="${k.id}">Edytuj</button><button class="btn sm danger ${ui.confirm==='kd'+k.id?'ask':''}" data-act="kdel" data-pid="${pid}" data-id="${k.id}">${ui.confirm==='kd'+k.id?'Usunąć?':'Usuń'}</button></div>`}).join('')}</div>${kitCase(ks)}<p class="muted" style="font-size:.85rem">Przed każdym meczem wybierasz, którym zestawem rzucasz. Gwiazdka oznacza zestaw z najlepszą średnią (po co najmniej 30 rzutkach).</p>`
    :`<p class="muted">Nie masz jeszcze żadnego zestawu. Dodaj swój (albo kilka, np. na trening i na mecze), żeby grać w darta.</p>`}</section>`}
 /* ---- klejnoty, paczki, misje, ulepszenia zestawu ---- */
 const gemSvg=s=>`<svg class="coin" viewBox="0 0 24 24" width="${s||18}" height="${s||18}" aria-hidden="true"><path d="M5 8L9 4H15L19 8L12 20Z" fill="#2ee6d6" stroke="#0b7285" stroke-width="1.400" stroke-linejoin="round"/><path d="M5 8H19M9 4L12 8L15 4M12 8V20" fill="none" stroke="#0b7285" stroke-width="1" opacity=".7"/><path d="M8.500 6L10 8M14 6L13 8" stroke="#fff" stroke-width="1.200" opacity=".85"/></svg>`;
@@ -1514,9 +1525,9 @@ const PK={b:{n:'Brązowa paczka',p:80,cnt:2,col:'#b87333',odds:{c:70,r:25,e:5,l:
  g:{n:'Złota paczka',p:550,cnt:4,col:'#e0b21e',odds:{c:10,r:40,e:40,l:10}},p:{n:'Paczka mistrza',p:1500,cnt:5,col:'#8338ec',odds:{c:0,r:20,e:50,l:30}}};
 const GREF={c:10,r:30,e:100,l:300};
 const rarOf=t=>t<10000?'c':t<40000?'r':t<100000?'e':'l';
-const KOPTS={fs:['Lotki',DFSH],fp:['Wzór lotek',DFP],tp:['Grot',DTIP],sh:['Shaft',DSH],bs:['Korpus',DBS],gr:['Nacięcia',DGR]};
+const KOPTS={bf:['Wykończenie',DBF],fs:['Lotki',DFSH],fp:['Wzór lotek',DFP],tp:['Grot',DTIP],sh:['Shaft',DSH],bs:['Korpus',DBS],gr:['Nacięcia',DGR]};
 /* ulepszenia zestawu odblokowywane punktami rzuconymi w darcie albo paczkami: [pole, wartość, punkty] */
-const KUNL=[['fs','pear',5000],['bs','torp',5000],['fp','dots',6000],['gr','knurl',6500],['fs','fan',7500],['tp','long',8000],['sh','fat',9000],['fp','diag',10000],['bs','bomb',11000],['fs','shield',12500],['gr','spiral',13000],['tp','fat',15000],['fs','scal',17500],['fp','dimple',17500],['bs','bulge',22500],['fp','star',25000],['gr','dots',27500],['fs','zig',30000],['tp','ball',35000],['fp','feather',40000],['fs','wave',45000],['sh','spin',50000],['fp','bull',60000],['fs','leaf',70000]];
+const KUNL=[['fs','pear',5000],['bs','torp',5000],['fp','dots',6000],['gr','knurl',6500],['fs','fan',7500],['tp','long',8000],['sh','fat',9000],['fp','diag',10000],['bs','bomb',11000],['fs','shield',12500],['gr','spiral',13000],['tp','fat',15000],['fs','scal',17500],['fp','dimple',17500],['bs','bulge',22500],['fp','star',25000],['gr','dots',27500],['fs','zig',30000],['tp','ball',35000],['fp','feather',40000],['fs','wave',45000],['sh','spin',50000],['fp','bull',60000],['fs','leaf',70000],['gr','deep',14000],['sh','rings',16000],['gr','ribs',19000],['bf','nickel',20000],['sh','groove',24000],['bs','bamboo',32000],['bf','tit',38000],['fp','rose',48000],['fp','swirl',55000],['fp','skull',80000],['bf','gold',90000],['fp','curl',110000]];
 let _DI=null;
 function dItems(){if(_DI)return _DI;
   const a=DUNL.map(([k,v,t])=>({key:k+':'+v,t:'a',k,v,pts:t,r:rarOf(t),n:unlockLabel([k,v,t])}));
@@ -2452,7 +2463,7 @@ Object.assign(H,{
  kcancel:()=>{ui.kedit=null;render()},
  ksave:()=>{const e=ui.kedit,n=(e.n||'').trim(),g=Math.round(+e.g);if(!n){toast('Wpisz nazwę zestawu.');return}if(!(g>=10&&g<=60)){toast('Waga rzutki to od 10 do 60 g.');return}
    const p=S.players[e.pid];if(!p){ui.kedit=null;render();return}
-   const id=e.id||uid(),k=Object.assign({},kitSnap({id,n,g,b:e.b,s:e.s,f:e.f,fs:e.fs,fp:e.fp,f2:e.f2,tp:e.tp,sh:e.sh,bs:e.bs,gr:e.gr})),old=kitsOf(e.pid);
+   const id=e.id||uid(),k=Object.assign({},kitSnap({id,n,g,b:e.b,s:e.s,f:e.f,fs:e.fs,fp:e.fp,f2:e.f2,tp:e.tp,sh:e.sh,bs:e.bs,gr:e.gr,bf:e.bf})),old=kitsOf(e.pid);
    put('players',e.pid,Object.assign({},p,{kits:e.id?old.map(x=>x.id===id?k:x):old.concat([k])}));
    if(e.pick){ui.dsetup.kit=ui.dsetup.kit||{};ui.dsetup.kit[e.pid]=id;saveD()}
    ui.kedit=null;toast('Zapisano zestaw '+n+'.');render()},

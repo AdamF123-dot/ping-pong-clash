@@ -98,3 +98,4 @@ Po wejściu do aplikacji pojawia się pytanie „W co dzisiaj gramy?” z wybore
 - Zakładka **Sklep** w darcie: **paczki** (brązowa, srebrna, złota, mistrza) z gadżetami awatara i ulepszeniami zestawu rzutek, animacja otwierania, powtórki wracają jako klejnoty.
 - Paczki dostaje się za nowy **poziom w darcie** (co 2000 pkt), **misje dnia i tygodnia**, pierwszy mecz i **medale**; paczki można też kupić za klejnoty.
 - **Ulepszenia zestawu** (kształty lotek, wzory, groty, shafty, korpusy, nacięcia) odblokowują się punktami rzuconymi w darcie (od 5 000) albo wypadają w paczkach.
+- **Style z prawdziwych kompletów (12 rzutek w etui):** lotki z nadrukiem (Róże, Wir, Czaszka, Złoty zawijas), korpus „Bambus”, wykończenie metalu (nikiel, czarny tytan, złoto), nacięcia „Głębokie rowki” i „Szerokie żebra”, trzonki „Z pierścieniami” i „Anodowany z nacięciami”. Odblokowują się punktami w darcie albo z paczek. W profilu gracza jest też widok **etui na 12 rzutek** z jego zestawami.
