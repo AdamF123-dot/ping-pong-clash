@@ -2074,7 +2074,54 @@ Object.assign(ICON,{dplay:ICON.play,dhist:ICON.hist,dstat:ICON.rank});
 ui.game=null;
 ui.dsetup=Object.assign({ps:[],start:501,sets:1,legs:3,dbl:1,first:'rnd',opp:'pl',lvl:'adapt',mode:'x01',kit:{}},lsGet('tt-dsetup',{}));
 ui.dsel=null;ui.dtbl={mode:'month',y:new Date().getFullYear(),m:new Date().getMonth()};
-ui.dlive=lsGet('tt-dlive',null);ui.dmod=1;ui.dper='all';ui.dopen=null;ui.dvoice=!!lsGet('tt-dvoice',false);
+ui.dlive=lsGet('tt-dlive',null);ui.dmod=1;ui.dper='all';ui.dopen=null;ui.dvoice=!!lsGet('tt-dvoice',false);ui.dmusic=lsGet('tt-dmusic','off');
+/* ---- muzyka po secie i meczu (darts) ---- */
+const DMU={ctx:null,master:null,audio:null,url:null,tm:null};
+function dMusicPrime(){try{if(!DMU.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)DMU.ctx=new AC()}if(DMU.ctx&&DMU.ctx.state==='suspended')DMU.ctx.resume()}catch(e){}}
+function dMusicStop(){
+  clearTimeout(DMU.tm);clearInterval(DMU.fd);
+  if(DMU.master){try{const g=DMU.master.gain,t=DMU.ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.15)}catch(e){}DMU.master=null}
+  if(DMU.audio){try{DMU.audio.pause()}catch(e){}DMU.audio=null}
+  if(DMU.url){try{URL.revokeObjectURL(DMU.url)}catch(e){}DMU.url=null}}
+function dSynth(kind){
+  dMusicPrime();const c=DMU.ctx;if(!c)return;
+  const m=c.createGain();m.gain.value=.5;m.connect(c.destination);DMU.master=m;
+  const beat=60/130,bars=kind==='match'?8:2,t0=c.currentTime+.05,end=t0+bars*4*beat;
+  const tone=(f,t,d,type,v,lp)=>{const o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter();o.type=type;o.frequency.value=f;fl.type='lowpass';fl.frequency.value=lp;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.setValueAtTime(v,t+d*.7);g.gain.linearRampToValueAtTime(0,t+d);o.connect(fl);fl.connect(g);g.connect(m);o.start(t);o.stop(t+d+.05)};
+  const kick=t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(m);o.start(t);o.stop(t+.25)};
+  const nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const noise=(t,d,type,f,v,swell)=>{const sr=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();sr.buffer=nb;sr.loop=true;fl.type=type;fl.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(swell?d*.4:.005));g.gain.linearRampToValueAtTime(0,t+d);sr.connect(fl);fl.connect(g);g.connect(m);sr.start(t);sr.stop(t+d+.05)};
+  const ch=[[110,[220,261.6,329.6]],[87.3,[174.6,220,261.6]],[130.8,[261.6,329.6,392]],[98,[196,246.9,293.7]]];
+  const ld=[[659.3,659.3,784,659.3,587.3,523.3,587.3,0],[698.5,698.5,784,698.5,659.3,587.3,659.3,0],[784,784,880,784,659.3,523.3,659.3,0],[587.3,587.3,659.3,587.3,493.9,587.3,784,0]];
+  for(let b=0;b<bars;b++){
+    const tb=t0+b*4*beat,k=b%4,[root,tri]=ch[k];
+    for(let i=0;i<4;i++){kick(tb+i*beat);if(i%2===1)noise(tb+i*beat,.12,'bandpass',1800,.5);noise(tb+i*beat+beat/2,.04,'highpass',7000,.18)}
+    for(let i=0;i<8;i++)tone(root,tb+i*beat/2,beat/2*.9,'sawtooth',.2,500);
+    [0,1.5,2.5].forEach(q=>tri.forEach(f=>tone(f,tb+q*beat,beat*.7,'sawtooth',.09,1800)));
+    if(kind==='match'&&b<4){}else ld[k].forEach((f,i)=>{if(f)tone(f*(b>=4?1:1),tb+i*beat/2,beat/2*.9,'square',.12,3000)})}
+  noise(t0,Math.min(2.6,end-t0),'bandpass',900,.45,true);
+  noise(end-1.6,1.6,'bandpass',1100,.5,true);
+  [261.6,329.6,392,523.3].forEach(f=>tone(f,end-beat,beat*1.1,'sawtooth',.12,2600));}
+const idbOp=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('tt-music',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result,t=d.transaction('f',mode),r=fn(t.objectStore('f'));t.oncomplete=()=>{d.close();ok(r&&r.result)};t.onerror=()=>no(t.error)}});
+async function dOwn(kind){
+  let blob=null;try{blob=await idbOp('readonly',st=>st.get(kind))}catch(e){}
+  if(!blob){dSynth(kind);return}
+  dMusicStop();const url=URL.createObjectURL(blob),a=new Audio(url);a.volume=.85;DMU.audio=a;DMU.url=url;
+  const lim=kind==='match'?25:8;
+  DMU.tm=setTimeout(()=>{DMU.fd=setInterval(()=>{if(!DMU.audio||DMU.audio.volume<.1){dMusicStop();return}DMU.audio.volume=Math.max(0,DMU.audio.volume-.085)},100)},(lim-1)*1000);
+  try{await a.play()}catch(e){toast('Nie udało się odtworzyć pliku.')}}
+function dMusic(kind){
+  if(ui.dmusic==='off')return;dMusicStop();
+  if(ui.dmusic==='own'&&(lsGet('tt-dmown',{})[kind]))dOwn(kind);else dSynth(kind)}
+const dmOwn=()=>lsGet('tt-dmown',{});
+const dmLabel=()=>({off:'wył.',synth:'fanfara',own:'własna'}[ui.dmusic]||'wył.');
+const musRow=()=>`<div class="row" style="justify-content:flex-end"><button class="btn sm ${ui.dmusic!=='off'?'pri':''}" data-act="dmuscyc" aria-label="Muzyka po secie i meczu">🎵 Muzyka: ${dmLabel()}</button></div>`;
+function musCard(){
+  const o=dmOwn(),seg=([v,l])=>`<button data-act="dmusmode" data-v="${v}" class="${ui.dmusic===v?'on':''}">${l}</button>`,
+  row=(k,t)=>`<div class="row" style="justify-content:space-between;gap:8px"><span><b>${t}</b><br><span class="muted" style="font-size:.85rem">${o[k]?esc(o[k]):'brak pliku (gra fanfara)'}</span></span><span class="row" style="gap:6px"><button class="btn sm" data-act="dmustest" data-k="${k}">▶ Test</button><label class="btn sm" style="cursor:pointer">Plik<input type="file" accept="audio/*" id="mus-${k}" hidden></label>${o[k]?`<button class="btn sm danger" data-act="dmusdel" data-k="${k}">Usuń</button>`:''}</span></div>`;
+  return`<section class="card stack"><h3>🎵 Muzyka po secie i meczu</h3><div class="seg">${[['off','Wyłączona'],['synth','Fanfara'],['own','Moja muzyka']].map(seg).join('')}</div>
+   <p class="muted" style="font-size:.85rem">Fanfara to wbudowana, krótka melodia w stylu darta z dopingiem publiczności (set około 4 s, mecz około 15 s). „Moja muzyka” odtwarza Twój plik (np. mp3, którego masz prawo używać), zapisany tylko na tym urządzeniu: do 8 s po secie i do 25 s po meczu.</p>
+   ${row('set','Po wygranym secie')}${row('match','Po wygranym meczu')}</section>`}
 const saveD=()=>{lsSet('tt-dsetup',ui.dsetup);lsSet('tt-dlive',ui.dlive)};
 const DALL=[];
 for(let n=1;n<=20;n++){DALL.push({t:String(n),v:n,d:false},{t:'D'+n,v:2*n,d:true},{t:'T'+n,v:3*n,d:false})}
@@ -2225,6 +2272,7 @@ function viewDplay(){
    <div><span class="lbl">Kto zaczyna</span>${seg('first',[['rnd','Losowo'],['first',s.opp==='bot'?'Ja':'Pierwszy z listy']])}</div>
    <p class="muted">${atc?'Around the Clock: 1, 2, 3 … 20, bull.':s.start+', '+(s.sets===1?'jeden set':'do '+s.sets+' setów')+', w secie do '+s.legs+' '+(s.legs===1?'lega':'legów')+'.'}</p>
    <div class="row"><button class="btn pri" data-act="dstart" ${ready?'':'disabled'}>Zaczynamy</button></div></section>
+   ${musCard()}
    ${last.length?`<section class="card"><h3 style="margin-bottom:8px">Ostatnie mecze</h3>${last.map(dRow).join('')}</section>`:''}</div>`}
 /* ---- Around the Clock ---- */
 const aNum=t=>t==='0'?0:(t==='25'||t==='50')?25:+t.replace(/^[DT]/,'');
@@ -2246,7 +2294,7 @@ function aFeedback(b,a,L){
   if(a.done)msg=(dN(L,a.winner))+' trafia bull i wygrywa! ('+a.darts[a.winner]+' rzutów)';
   else if(hit)msg='Trafione! Teraz '+(a.pos[p]>20?'bull':a.pos[p]);
   if(msg)toast(msg);
-  if(ui.dvoice){if(a.done)speak('Mecz wygrywa '+dN(L,a.winner));else if(hit)speak(a.pos[p]>20?'Teraz bull':'Teraz '+a.pos[p])}}
+  if(a.done&&!b.done)dMusic('match');if(ui.dvoice){if(a.done)speak('Mecz wygrywa '+dN(L,a.winner));else if(hit)speak(a.pos[p]>20?'Teraz bull':'Teraz '+a.pos[p])}}
 function aBotTok(L,st){
   const t=aTgt(st.pos[st.turn]),tok=String(t),a=aimPt(tok),sg=sigFor(L.bot.level==='adapt'?(L.bot.prior||40):(DLV.find(x=>x[0]===L.bot.level)||DLV[2])[2]);
   return landTok(a[0]+gauss()*sg,a[1]+gauss()*sg)}
@@ -2264,7 +2312,7 @@ function viewAlive(){
    <button class="btn danger ${ui.confirm==='ddrop'?'ask':''}" data-act="ddrop">${ui.confirm==='ddrop'?'Na pewno odrzucić?':'Odrzuć mecz'}</button></div></section></div>`;
   const tgt=tl(d.pos[cur]),dis=botTurn?'disabled':'';
   return`<div class="stack"><section class="card stack"><div class="row" style="justify-content:space-between"><span class="chip t">${chip}</span><button class="btn sm ${ui.dvoice?'pri':''}" data-act="dvoice" aria-pressed="${ui.dvoice}">🔊 Głos: ${ui.dvoice?'wł.':'wył.'}</button></div>
-   <div class="dplayers">${players}</div>
+   ${musRow()}<div class="dplayers">${players}</div>
    <div class="dvisit"><div class="dslots">${slot(0)}${slot(1)}${slot(2)}</div><div class="dvs"><span class="muted">${botTurn?'🤖 ':''}${esc(names[cur])}: cel</span><b class="num">${tgt}</b></div></div>
    <div class="row" style="justify-content:center;gap:12px"><button class="dkey" style="min-width:140px;min-height:84px;font-size:1.3rem" data-act="athit" ${dis}>Trafiłem ${tgt==='BULL'?'bull':tgt}</button><button class="dkey miss" style="min-width:110px;min-height:84px;font-size:1.1rem" data-act="atmiss" ${dis}>Pudło</button></div>
    <div class="row" style="justify-content:center"><button class="btn" data-act="dundo" ${L.tk.length?'':'disabled'}>↩ Cofnij rzut</button>
@@ -2299,7 +2347,7 @@ function viewDlive(){
      <button class="btn danger ${ui.confirm==='ddrop'?'ask':''}" data-act="ddrop">${ui.confirm==='ddrop'?'Na pewno odrzucić?':'Odrzuć mecz'}</button></div></section></div>`}
   return`<div class="stack"><section class="card stack">
    <div class="row" style="justify-content:space-between"><span class="chip t">${esc(dChip(L))}</span><button class="btn sm ${ui.dvoice?'pri':''}" data-act="dvoice" aria-pressed="${ui.dvoice}" style="${ui.dvoice?'font-size:.9rem;padding:6px 14px':''}">🔊 Głos: ${ui.dvoice?'wł.':'wył.'}</button></div>
-   <div class="dplayers">${players}</div>
+   ${musRow()}<div class="dplayers">${players}</div>
    <div class="dvisit"><div class="dslots">${slot(0)}${slot(1)}${slot(2)}</div><div class="dvs"><span class="muted">${botTurn?'🤖 ':''}${esc(names[cur])}: kolejka</span><b class="num">${vsum}</b>${d.visit.length?`<span class="muted">zostanie ${Math.max(0,d.rem[cur]-vsum)}</span>`:''}</div></div>
    ${hint?`<p class="dhint">Wykończenie: <b>${hint.map(dname).join(' · ')}</b></p>`:''}
    <div class="row" style="justify-content:center"><button class="dmod ${mod===2?'on':''}" data-act="dmod" data-v="2" ${dis} aria-pressed="${mod===2}">Double</button><button class="dmod ${mod===3?'on':''}" data-act="dmod" data-v="3" ${dis} aria-pressed="${mod===3}">Triple</button></div>
@@ -2322,15 +2370,15 @@ function dFeedback(b,a,L){
     if(a.legsLog.length>b.legsLog.length){
       const lg=a.legsLog[a.legsLog.length-1],w=dN(L,lg.p);
       msg=(a.done?'Mecz dla ':a.sets.some((x,i)=>x>b.sets[i])?'Set dla ':'Leg dla ')+w+' ('+lg.darts+' rzutów)';
-      say.length=0;say.push(a.done?'Mecz wygrywa '+w:a.sets.some((x,i)=>x>b.sets[i])?'Set dla '+w:'Leg dla '+w)}}
+      say.length=0;say.push(a.done?'Mecz wygrywa '+w:a.sets.some((x,i)=>x>b.sets[i])?'Set dla '+w:'Leg dla '+w);if(a.done)dMusic('match');else if(a.sets.some((x,i)=>x>b.sets[i]))dMusic('set')}}
   if(msg)toast(msg);
   if(ui.dvoice&&say.length)speak(say.join('. '))}
 function dThrow(n){
   const L=ui.dlive;if(!L)return;const b=dDerive(L);if(b.done||(L.bot&&b.turn===L.bot.i))return;
   const t=dtok(n,n===0?1:ui.dmod);
   if(!t){ui.dmod=1;toast('Takiego pola nie ma w rzutkach.');render();return}
-  L.tk.push(t);ui.dmod=1;saveD();dFeedback(b,dDerive(L),L);render()}
-function dUndo(){const L=ui.dlive;if(!L||!L.tk.length)return;L.tk.pop();
+  dMusicPrime();L.tk.push(t);ui.dmod=1;saveD();dFeedback(b,dDerive(L),L);render()}
+function dUndo(){const L=ui.dlive;dMusicStop();if(!L||!L.tk.length)return;L.tk.pop();
   if(L.bot)while(L.tk.length){const d=dDer(L);if(d.done||d.turn!==L.bot.i)break;L.tk.pop()}
   ui.dmod=1;saveD();render()}
 let botT=null;
@@ -2340,7 +2388,7 @@ function dBotStep(){
   if(!dBotOk())return;const L=ui.dlive,b=dDer(L);
   if(L.mode==='atc'){L.tk.push(aBotTok(L,b));saveD();aFeedback(b,aDerive(L),L);render();return}
   L.tk.push(botPick(L,b));saveD();dFeedback(b,dDerive(L),L);render()}
-function dStart(first){
+function dStart(first){dMusicPrime();
   const s=ui.dsetup;s.ps=s.ps.filter(id=>S.players[id]);
   const bot=s.opp==='bot';
   if(bot?s.ps.length!==1:s.ps.length<2){toast(bot?'Wybierz jednego gracza do gry z botem.':'Wybierz co najmniej dwóch graczy.');return}
@@ -2351,7 +2399,7 @@ function dStart(first){
   if(s.mode==='atc')ui.dlive.mode='atc';
   if(bot){const ha=dHumanAvg(s.ps[0]);ui.dlive.bot={i:1,level:s.lvl,prior:ha||40,name:'Bot ('+dlvName(s.lvl).toLowerCase()+')'}}
   ui.dmod=1;saveD();keepAwake();render();window.scrollTo(0,0)}
-async function dSave(rematch){
+async function dSave(rematch){dMusicStop();
   const L=ui.dlive,d=dDer(L);if(!d.done)return;
   const id=uid(),rec={id,t:new Date().toISOString(),st:L.st,ps:L.ps,pn:L.ps.map((i,k)=>dN(L,k)),start:L.start,sets:L.sets,legs:L.legs,dbl:L.dbl,first:L.first,tk:L.tk.join(' '),w:L.ps[d.winner]};
   rec.ks=L.ps.map((id,i)=>L.bot&&i===L.bot.i?null:kitSnap(liveKit(L,i)));
@@ -2450,6 +2498,10 @@ Object.assign(H,{
  dmod:d=>{ui.dmod=ui.dmod===+d.v?1:+d.v;render()},
  dthrow:d=>dThrow(+d.n),
  dundo:dUndo,
+ dmuscyc:()=>{const o=dmOwn(),has=o.set||o.match,nx={off:'synth',synth:has?'own':'off',own:'off'}[ui.dmusic]||'off';ui.dmusic=nx;lsSet('tt-dmusic',nx);dMusicStop();if(nx!=='off'){dMusicPrime();toast('Muzyka: '+dmLabel()+'.')}render()},
+ dmusmode:d=>{ui.dmusic=d.v;lsSet('tt-dmusic',d.v);dMusicStop();dMusicPrime();render()},
+ dmustest:d=>{dMusicPrime();dMusicStop();const m=ui.dmusic;if(m==='own'&&dmOwn()[d.k])dOwn(d.k);else dSynth(d.k)},
+ dmusdel:async d=>{try{await idbOp('readwrite',st=>st.delete(d.k))}catch(e){}const o=dmOwn();delete o[d.k];lsSet('tt-dmown',o);render()},
  dvoice:()=>{ui.dvoice=!ui.dvoice;lsSet('tt-dvoice',ui.dvoice);if(!ui.dvoice){try{TTS&&TTS.cancel()}catch(e){}}render()},
  ddrop:()=>ask('ddrop',()=>{ui.dlive=null;saveD();try{TTS&&TTS.cancel()}catch(e){}render()}),
  dsave:()=>dSave(false),dsaverm:()=>dSave(true),
@@ -2488,6 +2540,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='k-g'&&ui.kedit)ui.kedit.g=e.target.value;
   if(e.target.id==='tr-sens'){ui.train.sens=+e.target.value;saveTrain();const m=$('#tr-th');if(m)m.style.left=Math.min(100,sensToTh(ui.train.sens)/.6*100)+'%'}});
 document.addEventListener('change',e=>{
+  if(e.target.id==='mus-set'||e.target.id==='mus-match'){const k=e.target.id.slice(4),f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>15e6){toast('Plik jest za duży (maks. 15 MB).');return}idbOp('readwrite',st=>st.put(f,k)).then(()=>{const o=dmOwn();o[k]=f.name;lsSet('tt-dmown',o);if(ui.dmusic==='off'){ui.dmusic='own';lsSet('tt-dmusic','own')}toast('Zapisano muzykę.');render()}).catch(()=>toast('Nie udało się zapisać pliku.'));return}
   if(e.target.id==='imp'){importData(e.target.files[0]);e.target.value='';return}
   const k=e.target.dataset&&e.target.dataset.chg;if(!k)return;const v=e.target.value;
   if(k==='dper')ui.dper=v;if(k==='period')ui.period=v;if(k==='hf')ui.hf=v;if(k==='h2ha')ui.h2h.a=v;if(k==='h2hb')ui.h2h.b=v;render()});
