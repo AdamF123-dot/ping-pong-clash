@@ -2080,7 +2080,7 @@ ui.dlive=lsGet('tt-dlive',null);ui.dmod=1;ui.dper='all';ui.dopen=null;ui.dvoice=
 const DMU={ctx:null,master:null,audio:null,url:null,tm:null};
 function dMusicPrime(){try{if(!DMU.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)DMU.ctx=new AC()}if(DMU.ctx&&DMU.ctx.state==='suspended')DMU.ctx.resume()}catch(e){}}
 function dMusicStop(){
-  clearTimeout(DMU.tm);clearInterval(DMU.fd);
+  clearTimeout(DMU.tm);clearInterval(DMU.fd);DMU.walk=null;
   if(DMU.master){try{const g=DMU.master.gain,t=DMU.ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+.15)}catch(e){}DMU.master=null}
   if(DMU.audio){try{DMU.audio.pause()}catch(e){}DMU.audio=null}
   if(DMU.url){try{URL.revokeObjectURL(DMU.url)}catch(e){}DMU.url=null}}
@@ -2104,28 +2104,33 @@ function dSynth(kind){
   noise(end-1.6,1.6,'bandpass',1100,.5,true);
   [261.6,329.6,392,523.3].forEach(f=>tone(f,end-beat,beat*1.1,'sawtooth',.12,2600));}
 const idbOp=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('tt-music',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result,t=d.transaction('f',mode),r=fn(t.objectStore('f'));t.oncomplete=()=>{d.close();ok(r&&r.result)};t.onerror=()=>no(t.error)}});
-async function dOwn(kind,lim0,nofb){
+async function dOwn(kind,lim0,nofb,nolim){
   let blob=null;try{blob=await idbOp('readonly',st=>st.get(kind))}catch(e){}
   if(!blob){if(!nofb)dSynth(kind);return}
-  dMusicStop();const url=URL.createObjectURL(blob),a=new Audio(url);a.volume=.85;DMU.audio=a;DMU.url=url;
+  dMusicStop();if(nolim)DMU.walk=kind.slice(2);const url=URL.createObjectURL(blob),a=new Audio(url),off=+(lsGet('tt-dmoff',{})[kind]||0);a.volume=.85;a.preload='auto';DMU.audio=a;DMU.url=url;
+  if(off>0)a.addEventListener('loadedmetadata',()=>{try{if(!a.duration||off<a.duration-1)a.currentTime=off}catch(e){}});
   const lim=lim0||(kind==='match'?25:8);
-  if(ui.dmfull)a.onended=()=>{if(DMU.audio===a)dMusicStop()};else DMU.tm=setTimeout(()=>{DMU.fd=setInterval(()=>{if(!DMU.audio||DMU.audio.volume<.1){dMusicStop();return}DMU.audio.volume=Math.max(0,DMU.audio.volume-.085)},100)},(lim-1)*1000);
-  try{await a.play()}catch(e){toast('Nie udało się odtworzyć pliku.')}}
-function dWalk(pid){if(!pid||pid==='bot'||!dmOwn()['w:'+pid])return;dMusicStop();dOwn('w:'+pid,10,true)}
+  if(nolim)a.onended=()=>{if(DMU.audio===a){dMusicStop();dWalkNext();render()}};else if(ui.dmfull)a.onended=()=>{if(DMU.audio===a)dMusicStop()};else DMU.tm=setTimeout(()=>{DMU.fd=setInterval(()=>{if(!DMU.audio||DMU.audio.volume<.1){dMusicStop();return}DMU.audio.volume=Math.max(0,DMU.audio.volume-.085)},100)},(lim-1)*1000);
+  try{await a.play()}catch(e){toast('Nie udało się odtworzyć pliku.')}
+  if(nolim)render()}
+DMU.wq=[];
+function dWalkNext(){let pid;while((pid=DMU.wq.shift())&&!dmOwn()['w:'+pid]);if(pid)dOwn('w:'+pid,0,true,true)}
 function dMusic(kind){
-  if(ui.dmusic==='off')return;dMusicStop();
+  if(ui.dmusic==='off')return;DMU.wq=[];dMusicStop();
   if(ui.dmusic==='own'&&(lsGet('tt-dmown',{})[kind]))dOwn(kind);else dSynth(kind)}
 const dmOwn=()=>lsGet('tt-dmown',{});
+const fmtOff=n=>{n=Math.max(0,Math.round(+n||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')};
+const parseOff=v=>{v=String(v||'').trim();if(!v)return 0;if(v.includes(':')){const[a,b]=v.split(':');return Math.max(0,(+a||0)*60+(+b||0))}return Math.max(0,+v.replace(',','.')||0)};
 const dmLabel=()=>({off:'wył.',synth:'fanfara',own:'własna'}[ui.dmusic]||'wył.');
-const musRow=()=>`<div class="row" style="justify-content:flex-end"><button class="btn sm ${ui.dmusic!=='off'?'pri':''}" data-act="dmuscyc" aria-label="Muzyka po secie i meczu">🎵 Muzyka: ${dmLabel()}</button>${ui.dmusic!=='off'?'<button class="btn sm" data-act="dmusstop">⏹ Stop</button>':''}</div>`;
+const musRow=()=>`<div class="row" style="justify-content:flex-end"><button class="btn sm ${ui.dmusic!=='off'?'pri':''}" data-act="dmuscyc" aria-label="Muzyka po secie i meczu">🎵 Muzyka: ${dmLabel()}</button>${ui.dmusic!=='off'||DMU.audio||DMU.wq.length?`<button class="btn sm ${DMU.walk?'pri':''}" data-act="dmusstop">⏹ Stop${DMU.walk&&DMU.wq.length?' · dalej: '+esc(nm(DMU.wq[0])):''}</button>`:''}</div>`;
 function musCard(){
   const o=dmOwn(),seg=([v,l])=>`<button data-act="dmusmode" data-v="${v}" class="${ui.dmusic===v?'on':''}">${l}</button>`,
-  row=(k,t,fb)=>`<div class="row" style="justify-content:space-between;gap:8px"><span><b>${t}</b><br><span class="muted" style="font-size:.85rem">${o[k]?esc(o[k]):(fb||'brak pliku (gra fanfara)')}</span></span><span class="row" style="gap:6px"><button class="btn sm" data-act="dmustest" data-k="${k}">▶ Test</button><label class="btn sm" style="cursor:pointer">Plik<input type="file" accept="audio/*" id="mus-${k}" hidden></label>${o[k]?`<button class="btn sm danger" data-act="dmusdel" data-k="${k}">Usuń</button>`:''}</span></div>`;
+  row=(k,t,fb)=>`<div class="row" style="justify-content:space-between;gap:8px"><span><b>${t}</b><br><span class="muted" style="font-size:.85rem">${o[k]?esc(o[k]):(fb||'brak pliku (gra fanfara)')}</span>${o[k]?`<br><label class="muted" style="font-size:.85rem">Start od (m:ss) <input id="off-${k}" value="${fmtOff((lsGet('tt-dmoff',{}))[k])}" placeholder="0:00" size="5" inputmode="numeric" style="width:64px;border:2px solid var(--line);background:var(--surface2);border-radius:8px;padding:2px 6px"></label>`:''}</span><span class="row" style="gap:6px"><button class="btn sm" data-act="dmustest" data-k="${k}">▶ Test</button><label class="btn sm" style="cursor:pointer">Plik<input type="file" accept="audio/*" id="mus-${k}" hidden></label>${o[k]?`<button class="btn sm danger" data-act="dmusdel" data-k="${k}">Usuń</button>`:''}</span></div>`;
   return`<section class="card stack"><h3>🎵 Muzyka po secie i meczu</h3><div class="seg">${[['off','Wyłączona'],['synth','Fanfara'],['own','Moja muzyka']].map(seg).join('')}</div>
-   <div class="row" style="justify-content:space-between"><span><b>Graj cały utwór</b><br><span class="muted" style="font-size:.85rem">Wył.: po secie do 8 s, po meczu do 25 s. Wł.: cały plik do końca (zatrzymasz go przyciskiem ⏹ Stop).</span></span><button class="btn sm ${ui.dmfull?'pri':''}" data-act="dmusfull" aria-pressed="${ui.dmfull}">${ui.dmfull?'Włączone':'Wyłączone'}</button></div>
+   <div class="row" style="justify-content:space-between"><span><b>Graj cały utwór</b><br><span class="muted" style="font-size:.85rem">Dotyczy muzyki po secie i meczu. Wył.: po secie do 8 s, po meczu do 25 s. Wł.: cały plik do końca (zatrzymasz go przyciskiem ⏹ Stop).</span></span><button class="btn sm ${ui.dmfull?'pri':''}" data-act="dmusfull" aria-pressed="${ui.dmfull}">${ui.dmfull?'Włączone':'Wyłączone'}</button></div>
    <p class="muted" style="font-size:.85rem">Fanfara to wbudowana, krótka melodia w stylu darta z dopingiem publiczności (set około 4 s, mecz około 15 s). „Moja muzyka” odtwarza Twój plik (np. mp3, którego masz prawo używać), zapisany tylko na tym urządzeniu.</p>
    <p class="lbl" style="margin:8px 0 0">Jedna muzyka dla wszystkich</p>${row('set','Po wygranym secie')}${row('match','Po wygranym meczu')}
-   <p class="lbl" style="margin:8px 0 0">Muzyka wejścia (każdy gracz ma swoją)</p><p class="muted" style="font-size:.85rem">Gra, gdy gracz zaczyna swoją pierwszą kolejkę w meczu (do 10 s albo cała, jeśli włączysz „Graj cały utwór”).</p>${plist().map(q=>row('w:'+q.id,esc(q.name),'brak pliku (bez muzyki wejścia)')).join('')}</section>`}
+   <p class="lbl" style="margin:8px 0 0">Muzyka wejścia (każdy gracz ma swoją)</p><p class="muted" style="font-size:.85rem">Po starcie meczu gra utwór pierwszego gracza aż do kliknięcia ⏹ Stop (albo do końca pliku), potem utwór drugiego gracza i tak dalej. W polu „Start od” ustawisz, od której minuty ma się zaczynać (np. 2:00).</p>${plist().map(q=>row('w:'+q.id,esc(q.name),'brak pliku (bez muzyki wejścia)')).join('')}</section>`}
 const saveD=()=>{lsSet('tt-dsetup',ui.dsetup);lsSet('tt-dlive',ui.dlive)};
 const DALL=[];
 for(let n=1;n<=20;n++){DALL.push({t:String(n),v:n,d:false},{t:'D'+n,v:2*n,d:true},{t:'T'+n,v:3*n,d:false})}
@@ -2431,8 +2436,7 @@ function dFeedback(b,a,L){
     if(a.legsLog.length>b.legsLog.length){
       const lg=a.legsLog[a.legsLog.length-1],w=dN(L,lg.p);
       msg=(a.done?'Mecz dla ':a.sets.some((x,i)=>x>b.sets[i])?'Set dla ':'Leg dla ')+w+' ('+lg.darts+' rzutów)';
-      say.length=0;say.push(a.done?'Mecz wygrywa '+w:a.sets.some((x,i)=>x>b.sets[i])?'Set dla '+w:'Leg dla '+w);if(a.done)dMusic('match');else if(a.sets.some((x,i)=>x>b.sets[i]))dMusic('set')}
-    else if(!a.done&&a.turn!==b.turn){const q=L.ps[a.turn];L.wk=L.wk||[];if(q&&q!=='bot'&&!L.wk.includes(q)){L.wk.push(q);dWalk(q)}}}
+      say.length=0;say.push(a.done?'Mecz wygrywa '+w:a.sets.some((x,i)=>x>b.sets[i])?'Set dla '+w:'Leg dla '+w);if(a.done)dMusic('match');else if(a.sets.some((x,i)=>x>b.sets[i]))dMusic('set')}}
   if(msg)toast(msg);
   if(ui.dvoice&&say.length)speak(say.join('. '))}
 function dThrow(n){
@@ -2458,7 +2462,7 @@ function dStart(first){dMusicPrime();
   const ps=bot?[s.ps[0],'bot']:s.ps.slice(),f=first!=null?first:(s.first==='rnd'?rint(ps.length):0);
   ui.dlive={ps,start:s.start,sets:s.sets,legs:s.legs,dbl:s.dbl?1:0,first:f,tk:[],st:new Date().toISOString(),kit:ps.map(id=>id==='bot'?null:s.kit[id])};
   if(s.tm){Object.assign(ui.dlive,{tid:s.tm.tid,tr:s.tm.r,ti:s.tm.i});s.tm=null}
-  s.kit={};ui.dlive.wk=[ps[f]];dWalk(ps[f]);
+  s.kit={};dMusicStop();DMU.wq=ps.slice(f).concat(ps.slice(0,f)).filter(id=>id!=='bot'&&dmOwn()['w:'+id]);dWalkNext();
   if(s.mode==='atc')ui.dlive.mode='atc';
   if(bot){const ha=dHumanAvg(s.ps[0]);ui.dlive.bot={i:1,level:s.lvl,prior:ha||40,name:'Bot ('+dlvName(s.lvl).toLowerCase()+')'}}
   ui.dmod=1;saveD();keepAwake();render();window.scrollTo(0,0)}
@@ -2577,10 +2581,10 @@ Object.assign(H,{
  dtopen:d=>{ui.dtview=d.t;render();window.scrollTo(0,0)},
  dtback:()=>{ui.dtview=null;render()},
  dmuscyc:()=>{const o=dmOwn(),has=o.set||o.match,nx={off:'synth',synth:has?'own':'off',own:'off'}[ui.dmusic]||'off';ui.dmusic=nx;lsSet('tt-dmusic',nx);dMusicStop();if(nx!=='off'){dMusicPrime();toast('Muzyka: '+dmLabel()+'.')}render()},
- dmusstop:()=>{dMusicStop()},
+ dmusstop:()=>{const was=DMU.walk;dMusicStop();if(was&&DMU.wq.length)dWalkNext();else DMU.wq=[];render()},
  dmusfull:()=>{ui.dmfull=!ui.dmfull;lsSet('tt-dmfull',ui.dmfull);render()},
  dmusmode:d=>{ui.dmusic=d.v;lsSet('tt-dmusic',d.v);dMusicStop();dMusicPrime();render()},
- dmustest:d=>{dMusicPrime();dMusicStop();if(d.k.indexOf('w:')===0){dOwn(d.k,10,true);return}const m=ui.dmusic;if(m==='own'&&dmOwn()[d.k])dOwn(d.k);else dSynth(d.k)},
+ dmustest:d=>{dMusicPrime();dMusicStop();DMU.wq=[];if(d.k.indexOf('w:')===0){dOwn(d.k,0,true,false);return}const m=ui.dmusic;if(m==='own'&&dmOwn()[d.k])dOwn(d.k);else dSynth(d.k)},
  dmusdel:async d=>{try{await idbOp('readwrite',st=>st.delete(d.k))}catch(e){}const o=dmOwn();delete o[d.k];lsSet('tt-dmown',o);render()},
  dvoice:()=>{ui.dvoice=!ui.dvoice;lsSet('tt-dvoice',ui.dvoice);if(!ui.dvoice){try{TTS&&TTS.cancel()}catch(e){}}render()},
  ddrop:()=>ask('ddrop',()=>{ui.dlive=null;saveD();try{TTS&&TTS.cancel()}catch(e){}render()}),
@@ -2620,6 +2624,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='k-g'&&ui.kedit)ui.kedit.g=e.target.value;
   if(e.target.id==='tr-sens'){ui.train.sens=+e.target.value;saveTrain();const m=$('#tr-th');if(m)m.style.left=Math.min(100,sensToTh(ui.train.sens)/.6*100)+'%'}});
 document.addEventListener('change',e=>{
+  if((e.target.id||'').startsWith('off-')){const k=e.target.id.slice(4),o=lsGet('tt-dmoff',{});o[k]=Math.round(parseOff(e.target.value));lsSet('tt-dmoff',o);render();return}
   if((e.target.id||'').startsWith('mus-')){const k=e.target.id.slice(4),f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>15e6){toast('Plik jest za duży (maks. 15 MB).');return}idbOp('readwrite',st=>st.put(f,k)).then(()=>{const o=dmOwn();o[k]=f.name;lsSet('tt-dmown',o);if(ui.dmusic==='off'){ui.dmusic='own';lsSet('tt-dmusic','own')}toast('Zapisano muzykę.');render()}).catch(()=>toast('Nie udało się zapisać pliku.'));return}
   if(e.target.id==='imp'){importData(e.target.files[0]);e.target.value='';return}
   const k=e.target.dataset&&e.target.dataset.chg;if(!k)return;const v=e.target.value;
