@@ -2074,7 +2074,7 @@ Object.assign(ICON,{dplay:ICON.play,dhist:ICON.hist,dstat:ICON.rank});
 ui.game=null;
 ui.dsetup=Object.assign({ps:[],start:501,sets:1,legs:3,dbl:1,first:'rnd',opp:'pl',lvl:'adapt',mode:'x01',kit:{}},lsGet('tt-dsetup',{}));
 ui.dsel=null;ui.dtbl={mode:'month',y:new Date().getFullYear(),m:new Date().getMonth()};
-ui.dlive=lsGet('tt-dlive',null);ui.dmod=1;ui.dper='all';ui.dopen=null;ui.dvoice=!!lsGet('tt-dvoice',false);ui.dmusic=lsGet('tt-dmusic','off');
+ui.dlive=lsGet('tt-dlive',null);ui.dmod=1;ui.dper='all';ui.dopen=null;ui.dvoice=!!lsGet('tt-dvoice',false);ui.dmusic=lsGet('tt-dmusic','off');ui.dmfull=!!lsGet('tt-dmfull',false);
 /* ---- muzyka po secie i meczu (darts) ---- */
 const DMU={ctx:null,master:null,audio:null,url:null,tm:null};
 function dMusicPrime(){try{if(!DMU.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)DMU.ctx=new AC()}if(DMU.ctx&&DMU.ctx.state==='suspended')DMU.ctx.resume()}catch(e){}}
@@ -2108,19 +2108,20 @@ async function dOwn(kind){
   if(!blob){dSynth(kind);return}
   dMusicStop();const url=URL.createObjectURL(blob),a=new Audio(url);a.volume=.85;DMU.audio=a;DMU.url=url;
   const lim=kind==='match'?25:8;
-  DMU.tm=setTimeout(()=>{DMU.fd=setInterval(()=>{if(!DMU.audio||DMU.audio.volume<.1){dMusicStop();return}DMU.audio.volume=Math.max(0,DMU.audio.volume-.085)},100)},(lim-1)*1000);
+  if(ui.dmfull)a.onended=()=>{if(DMU.audio===a)dMusicStop()};else DMU.tm=setTimeout(()=>{DMU.fd=setInterval(()=>{if(!DMU.audio||DMU.audio.volume<.1){dMusicStop();return}DMU.audio.volume=Math.max(0,DMU.audio.volume-.085)},100)},(lim-1)*1000);
   try{await a.play()}catch(e){toast('Nie udało się odtworzyć pliku.')}}
 function dMusic(kind){
   if(ui.dmusic==='off')return;dMusicStop();
   if(ui.dmusic==='own'&&(lsGet('tt-dmown',{})[kind]))dOwn(kind);else dSynth(kind)}
 const dmOwn=()=>lsGet('tt-dmown',{});
 const dmLabel=()=>({off:'wył.',synth:'fanfara',own:'własna'}[ui.dmusic]||'wył.');
-const musRow=()=>`<div class="row" style="justify-content:flex-end"><button class="btn sm ${ui.dmusic!=='off'?'pri':''}" data-act="dmuscyc" aria-label="Muzyka po secie i meczu">🎵 Muzyka: ${dmLabel()}</button></div>`;
+const musRow=()=>`<div class="row" style="justify-content:flex-end"><button class="btn sm ${ui.dmusic!=='off'?'pri':''}" data-act="dmuscyc" aria-label="Muzyka po secie i meczu">🎵 Muzyka: ${dmLabel()}</button>${ui.dmusic!=='off'?'<button class="btn sm" data-act="dmusstop">⏹ Stop</button>':''}</div>`;
 function musCard(){
   const o=dmOwn(),seg=([v,l])=>`<button data-act="dmusmode" data-v="${v}" class="${ui.dmusic===v?'on':''}">${l}</button>`,
   row=(k,t)=>`<div class="row" style="justify-content:space-between;gap:8px"><span><b>${t}</b><br><span class="muted" style="font-size:.85rem">${o[k]?esc(o[k]):'brak pliku (gra fanfara)'}</span></span><span class="row" style="gap:6px"><button class="btn sm" data-act="dmustest" data-k="${k}">▶ Test</button><label class="btn sm" style="cursor:pointer">Plik<input type="file" accept="audio/*" id="mus-${k}" hidden></label>${o[k]?`<button class="btn sm danger" data-act="dmusdel" data-k="${k}">Usuń</button>`:''}</span></div>`;
   return`<section class="card stack"><h3>🎵 Muzyka po secie i meczu</h3><div class="seg">${[['off','Wyłączona'],['synth','Fanfara'],['own','Moja muzyka']].map(seg).join('')}</div>
-   <p class="muted" style="font-size:.85rem">Fanfara to wbudowana, krótka melodia w stylu darta z dopingiem publiczności (set około 4 s, mecz około 15 s). „Moja muzyka” odtwarza Twój plik (np. mp3, którego masz prawo używać), zapisany tylko na tym urządzeniu: do 8 s po secie i do 25 s po meczu.</p>
+   <div class="row" style="justify-content:space-between"><span><b>Graj cały utwór</b><br><span class="muted" style="font-size:.85rem">Wył.: po secie do 8 s, po meczu do 25 s. Wł.: cały plik do końca (zatrzymasz go przyciskiem ⏹ Stop).</span></span><button class="btn sm ${ui.dmfull?'pri':''}" data-act="dmusfull" aria-pressed="${ui.dmfull}">${ui.dmfull?'Włączone':'Wyłączone'}</button></div>
+   <p class="muted" style="font-size:.85rem">Fanfara to wbudowana, krótka melodia w stylu darta z dopingiem publiczności (set około 4 s, mecz około 15 s). „Moja muzyka” odtwarza Twój plik (np. mp3, którego masz prawo używać), zapisany tylko na tym urządzeniu.</p>
    ${row('set','Po wygranym secie')}${row('match','Po wygranym meczu')}</section>`}
 const saveD=()=>{lsSet('tt-dsetup',ui.dsetup);lsSet('tt-dlive',ui.dlive)};
 const DALL=[];
@@ -2399,7 +2400,7 @@ function dStart(first){dMusicPrime();
   if(s.mode==='atc')ui.dlive.mode='atc';
   if(bot){const ha=dHumanAvg(s.ps[0]);ui.dlive.bot={i:1,level:s.lvl,prior:ha||40,name:'Bot ('+dlvName(s.lvl).toLowerCase()+')'}}
   ui.dmod=1;saveD();keepAwake();render();window.scrollTo(0,0)}
-async function dSave(rematch){dMusicStop();
+async function dSave(rematch){if(!ui.dmfull)dMusicStop();
   const L=ui.dlive,d=dDer(L);if(!d.done)return;
   const id=uid(),rec={id,t:new Date().toISOString(),st:L.st,ps:L.ps,pn:L.ps.map((i,k)=>dN(L,k)),start:L.start,sets:L.sets,legs:L.legs,dbl:L.dbl,first:L.first,tk:L.tk.join(' '),w:L.ps[d.winner]};
   rec.ks=L.ps.map((id,i)=>L.bot&&i===L.bot.i?null:kitSnap(liveKit(L,i)));
@@ -2499,6 +2500,8 @@ Object.assign(H,{
  dthrow:d=>dThrow(+d.n),
  dundo:dUndo,
  dmuscyc:()=>{const o=dmOwn(),has=o.set||o.match,nx={off:'synth',synth:has?'own':'off',own:'off'}[ui.dmusic]||'off';ui.dmusic=nx;lsSet('tt-dmusic',nx);dMusicStop();if(nx!=='off'){dMusicPrime();toast('Muzyka: '+dmLabel()+'.')}render()},
+ dmusstop:()=>{dMusicStop()},
+ dmusfull:()=>{ui.dmfull=!ui.dmfull;lsSet('tt-dmfull',ui.dmfull);render()},
  dmusmode:d=>{ui.dmusic=d.v;lsSet('tt-dmusic',d.v);dMusicStop();dMusicPrime();render()},
  dmustest:d=>{dMusicPrime();dMusicStop();const m=ui.dmusic;if(m==='own'&&dmOwn()[d.k])dOwn(d.k);else dSynth(d.k)},
  dmusdel:async d=>{try{await idbOp('readwrite',st=>st.delete(d.k))}catch(e){}const o=dmOwn();delete o[d.k];lsSet('tt-dmown',o);render()},
