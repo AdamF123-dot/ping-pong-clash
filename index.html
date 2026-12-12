@@ -2218,19 +2218,22 @@ function botTarget(L,st){
   if(R>60)return'T20';
   const lo=DALL.filter(x=>x.v<R).sort((a,b)=>b.v-a.v);return lo.length?lo[0].t:'20'}
 /* poziom bota: σ rozrzutu rzutów w mm (większy = gorszy), tablica z kalibracji pod średnią z trzech rzutów */
-let DSIG=[[8,88],[10,75],[12,64],[14,56],[17,47],[20,40],[24,35],[28,29],[34,25],[40,21],[48,17.5],[56,15]];
+let DSIG=[[8,88],[10,75],[12,64],[14,56],[17,47],[20,40],[24,35],[28,29],[34,25],[40,21],[48,17.5],[56,15],[66,12],[80,9],[96,7]];
 const sigFor=avg=>{const t=DSIG;if(avg>=t[0][1])return t[0][0];if(avg<=t[t.length-1][1])return t[t.length-1][0];
   for(let i=1;i<t.length;i++)if(avg>=t[i][1]){const a=t[i-1],b=t[i],w=(avg-b[1])/(a[1]-b[1]);return b[0]+(a[0]-b[0])*w}return t[0][0]};
-const DLV=[['vesy','Bardzo łatwy',20],['easy','Łatwy',30],['mid','Średni',45],['hard','Trudny',62],['vhard','Bardzo trudny',85],['adapt','Dopasuj do mnie',0]];
+const DLV=[['nowy','Początkujący',18],['vesy','Bardzo łatwy',22],['rek','Rekreacyjny',25],['easy','Łatwy',30],['mid','Średni',45],['hard','Trudny',62],['vhard','Bardzo trudny',85],['adapt','Dopasuj do mnie',0]];
 const dlvName=k=>(DLV.find(x=>x[0]===k)||DLV[2])[1];
-function botSigma(L,st){
+let DCAL={k:1,pen:1.2};
+function botNom(L,st){
   const lv=L.bot.level;
-  if(lv!=='adapt')return sigFor((DLV.find(x=>x[0]===lv)||DLV[2])[2]);
+  if(lv!=='adapt')return (DLV.find(x=>x[0]===lv)||DLV[2])[2];
   const hi=L.bot.i===0?1:0,h=st.pst[hi],prior=L.bot.prior||40,n=h.visits;
-  const tgt=Math.max(12,Math.min(90,(prior*2+(h.darts?avgOf(h):prior)*n)/(2+n)));
-  return sigFor(tgt)}
+  return Math.max(8,Math.min(90,(prior*2+(h.darts?avgOf(h):prior)*n)/(2+n)))}
+/* słabsi gracze trafiają w double i środek znacznie gorzej niż wynikałoby z samej średniej */
+const dblPen=(tok,nom)=>(tok[0]==='D'||tok==='50')&&nom<55?1+DCAL.pen*(55-nom)/55:1;
+function botSigma(L,st,tok){const nom=botNom(L,st);return sigFor(nom*DCAL.k)*(tok?dblPen(tok,nom):1)}
 function botPick(L,st){
-  const tok=botTarget(L,st),a=aimPt(tok),sg=botSigma(L,st);
+  const tok=botTarget(L,st),a=aimPt(tok),sg=botSigma(L,st,tok);
   return landTok(a[0]+gauss()*sg,a[1]+gauss()*sg)}
 const PL100=['','sto','dwieście','trzysta','czterysta','pięćset','sześćset','siedemset','osiemset','dziewięćset'];
 const plN=n=>n<100?pl(n):PL100[Math.floor(n/100)]+(n%100?' '+pl(n%100):'');
@@ -2270,9 +2273,9 @@ function viewDplay(){
     <div class="pick">${ps.map(p=>{const i=s.ps.indexOf(p.id);return`<button class="pk ${i>=0?'on t':''}" data-act="dpick" data-id="${p.id}">${avb(p.av,40)}<span>${esc(p.name)}</span>${i>=0?`<b class="dnum">${i+1}</b>`:''}</button>`}).join('')}</div>
     <div class="row" style="margin-top:8px"><button class="btn sm" data-act="pnew">＋ Dodaj gracza (awatara)</button></div>
     ${s.opp!=='bot'&&ps.length<2?'<p class="muted" style="margin-top:6px">Do gry potrzeba co najmniej dwóch graczy. Dodaj drugiego awatara.</p>':''}</div>
-   ${s.opp==='bot'?(()=>{const ha=s.ps[0]?dHumanAvg(s.ps[0]):0,sug=ha?DLV.slice(0,5).reduce((b,x)=>Math.abs(x[2]-ha)<Math.abs(b[2]-ha)?x:b):null;
+   ${s.opp==='bot'?(()=>{const ha=s.ps[0]?dHumanAvg(s.ps[0]):0,sug=ha?DLV.filter(x=>x[2]&&x[2]<=62).reduce((b,x)=>Math.abs(x[2]-ha)<Math.abs(b[2]-ha)?x:b):null;
      return`<div><span class="lbl">Poziom bota</span><div class="seg">${DLV.map(([k,l])=>`<button data-act="dfmt" data-k="lvl" data-v="${k}" class="${s.lvl===k?'on':''}">${l}</button>`).join('')}</div>
-     <p class="muted" style="font-size:.85rem;margin-top:4px">${s.lvl==='adapt'?'Bot zaczyna na poziomie Twojej średniej'+(ha?' ('+f1d(ha)+')':' (jeszcze jej nie znam, zacznie od około 40)')+' i w trakcie meczu dostosowuje się do tego, jak naprawdę rzucasz.':'Poziom stały przez cały mecz.'}${sug&&s.lvl!=='adapt'?' Twoja dotychczasowa średnia '+f1d(ha)+' pasuje do poziomu: '+sug[1]+'.':''}</p></div>`})():''}
+     <p class="muted" style="font-size:.85rem;margin-top:4px">Średnia bota z trzech rzutków (z double out) to mniej więcej: Początkujący 15, Bardzo łatwy 19, Rekreacyjny 24, Łatwy 29, Średni 45, Trudny 62, Bardzo trudny 85. Słabsi gracze gorzej trafiają w double. ${s.lvl==='adapt'?'Bot zaczyna na poziomie Twojej średniej'+(ha?' ('+f1d(ha)+')':' (jeszcze jej nie znam, zacznie od około 40)')+' i w trakcie meczu dostosowuje się do tego, jak naprawdę rzucasz.':'Poziom stały przez cały mecz.'}${sug&&s.lvl!=='adapt'?' Twoja dotychczasowa średnia '+f1d(ha)+' pasuje do poziomu: '+sug[1]+'.':''}</p></div>`})():''}
    ${atc?'':`   <div><span class="lbl">Gra od</span>${seg('start',[[301,'301'],[501,'501'],[701,'701']])}</div>
    <div><span class="lbl">Do ilu wygranych setów</span>${seg('sets',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']])}</div>
    <div><span class="lbl">Ile legów w secie (wygrywa pierwszy do tylu)</span>${seg('legs',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']])}</div>
@@ -2362,7 +2365,7 @@ function aFeedback(b,a,L){
   if(msg)toast(msg);
   if(a.done&&!b.done)dMusic('match');if(ui.dvoice){if(a.done)speak('Mecz wygrywa '+dN(L,a.winner));else if(hit)speak(a.pos[p]>20?'Teraz bull':'Teraz '+a.pos[p])}}
 function aBotTok(L,st){
-  const t=aTgt(st.pos[st.turn]),tok=String(t),a=aimPt(tok),sg=sigFor(L.bot.level==='adapt'?(L.bot.prior||40):(DLV.find(x=>x[0]===L.bot.level)||DLV[2])[2]);
+  const t=aTgt(st.pos[st.turn]),tok=String(t),a=aimPt(tok),sg=sigFor((L.bot.level==='adapt'?(L.bot.prior||40):(DLV.find(x=>x[0]===L.bot.level)||DLV[2])[2])*DCAL.k);
   return landTok(a[0]+gauss()*sg,a[1]+gauss()*sg)}
 function viewAlive(){
   const L=ui.dlive,d=aDerive(L),names=L.ps.map((id,i)=>dN(L,i)),cur=d.turn,botTurn=!!(L.bot&&cur===L.bot.i&&!d.done);
