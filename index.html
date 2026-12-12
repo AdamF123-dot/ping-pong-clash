@@ -994,7 +994,7 @@ function startTMatch(tid,r,i){
   const f0=Math.random()<.5?'A':'B';
   ui.live={a:c.a,b:c.b,to:t.to,cap:RULES.cap,bo:roundBo(t,r),first:f0,sv:f0,sn:0,ops:[],sets:[],cur:'',flip:false,st:new Date().toISOString(),tid,tr:r,ti:i};
   ui.tab='play';saveUi();render();keepAwake();window.scrollTo(0,0)}
-const activeT=()=>Object.values(S.tournaments).filter(t=>t.status==='active').sort((x,y)=>y.created.localeCompare(x.created))[0];
+const activeT=()=>Object.values(S.tournaments).filter(t=>t.status==='active'&&t.game!=='dart').sort((x,y)=>y.created.localeCompare(x.created))[0];
 
 /* ---------- statystyki ---------- */
 function inPeriod(m){
@@ -1237,7 +1237,7 @@ function computeStats(list){
       (m.sets||[]).forEach(s=>{const x=score(s);side==='A'?(p.pf+=x.a,p.pa+=x.b):(p.pf+=x.b,p.pa+=x.a);
         let run=0;for(const ch of s){if(ch===side){run++;p.run=Math.max(p.run,run)}else run=0}})})});
   });
-  Object.values(S.tournaments).forEach(t=>{if(t.champ&&P[t.champ])P[t.champ].titles++});
+  Object.values(S.tournaments).forEach(t=>{if(t.game!=='dart'&&t.champ&&P[t.champ])P[t.champ].titles++});
   const arr=Object.values(P);
   arr.forEach(p=>{if(p.best&&(!rec.streak||p.best>rec.streak.v))rec.streak={v:p.best,id:p.id};if(p.run&&(!rec.run||p.run>rec.run.v))rec.run={v:p.run,id:p.id}});
   arr.sort((x,y)=>y.w-x.w||(y.g?y.w/y.g:0)-(x.g?x.w/x.g:0)||(y.pf-y.pa)-(x.pf-x.pa)||x.l-y.l);
@@ -1359,7 +1359,7 @@ function viewTour(){
   const ts=ui.tsetup;ts.sel=ts.sel.filter(id=>S.players[id]);
   const n=ts.sel.length;let size=2;while(size<n)size*=2;
   const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-act="tfmt" data-k="${k}" data-v="${v}" class="${String(ts[k])===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
-  const past=Object.values(S.tournaments).filter(t=>t.status==='done').sort((a,b)=>b.created.localeCompare(a.created));
+  const past=Object.values(S.tournaments).filter(t=>t.status==='done'&&t.game!=='dart').sort((a,b)=>b.created.localeCompare(a.created));
   return`<div class="stack"><section class="card stack"><h2>Nowy turniej</h2><p class="muted">Drabinka pucharowa: przegrany odpada, wygrany gra dalej. Kolejność losujemy.</p>
    <div><span class="lbl">Uczestnicy</span><div class="pick">${ps.map(p=>`<button class="pk t ${ts.sel.includes(p.id)?'on':''}" data-act="tsel" data-id="${p.id}" aria-pressed="${ts.sel.includes(p.id)}">${avb(p.av,40)}<span>${esc(p.name)}</span></button>`).join('')}</div>
    <p class="muted" style="margin-top:8px">${n<3?'Wybierz co najmniej 3 graczy.':`Wybrano ${n}. Drabinka na ${size} miejsc${size-n?', wolne losy: '+(size-n):''}.`}</p></div>
@@ -1574,6 +1574,7 @@ function dRewards(pid){
   for(let n=2;n<=dLevel(dp);n++){const id='L'+n;if(!cl.has(id))out.push({id,t:'Poziom '+n+' w darcie',pack:lvPack(n)})}
   if(((dAggAll()[pid]||{}).g||0)>=1&&!cl.has('S1'))out.push({id:'S1',t:'Pierwszy mecz w darcie',pack:'b'});
   (pr.dmedals||[]).forEach(mid=>{const id='M'+mid;if(!cl.has(id)){const md=DMEDALS.find(q=>q.id===mid);if(md)out.push({id,t:'Medal: '+md.n,gems:MGEM,pack:MPACK[mid]||null})}});
+  dtList().filter(t=>t.status==='done'&&t.champ).forEach(t=>{const id='T'+t.id,lr=t.rounds[t.rounds.length-1].matches[0];if(t.champ===pid&&!cl.has(id))out.push({id,t:'Mistrz turnieju: '+t.name,gems:120,pack:'g'});else if(!cl.has(id)&&(lr.a===pid||lr.b===pid)&&lr.w!==pid)out.push({id,t:'Finał turnieju: '+t.name,gems:40,pack:'s'})});
   const now=new Date(),day=now.toLocaleDateString('sv'),d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()),dst=dRange(pid,d0.getTime(),d0.getTime()+864e5);
   const dm=seedPick(DMD,day,3).map(([k,t,goal,f,g])=>({kind:'d',id:'D'+day+':'+k,t,cur:Math.min(goal,dst[f]),goal,gems:g,pack:null}));
   const all={kind:'d',id:'D'+day+':all',t:'Komplet dnia: wykonaj wszystkie 3 misje',cur:dm.filter(m=>m.cur>=m.goal).length,goal:3,gems:0,pack:'b'};
@@ -1972,7 +1973,7 @@ function viewEditor(){
 
 function viewLoading(){return`<section class="card empty"><p>Wczytuję dane…</p></section>`}
 function render(){
-  const views={play:viewPlay,tour:viewTour,rank:viewRank,hist:viewHist,shop:()=>ui.game==='dart'?viewDshop():viewShop(),train:viewTrain,pl:viewPlayers,dplay:viewDplay,dhist:viewDhist,dstat:viewDstat};
+  const views={play:viewPlay,tour:viewTour,rank:viewRank,hist:viewHist,shop:()=>ui.game==='dart'?viewDshop():viewShop(),train:viewTrain,pl:viewPlayers,dplay:viewDplay,dhist:viewDhist,dstat:viewDstat,dtour:viewDtour};
   const y=window.scrollY;
   if(!ui.game){$('#app').innerHTML=chooserView();window.scrollTo(0,0);return}
   const dart=ui.game==='dart';
@@ -2069,12 +2070,12 @@ const H={
  pdel:()=>ask('pdel',()=>{const id=ui.edit.id;ui.edit=null;ui.prof=null;if(ui.setup.a===id)ui.setup.a=null;if(ui.setup.b===id)ui.setup.b=null;saveUi();del('players',id)})
 };
 /* ====================== DART ====================== */
-const DTABS=[['dplay','Mecz'],['dhist','Historia'],['dstat','Statystyki'],['shop','Sklep'],['pl','Gracze']];
-Object.assign(ICON,{dplay:ICON.play,dhist:ICON.hist,dstat:ICON.rank});
+const DTABS=[['dplay','Mecz'],['dhist','Historia'],['dstat','Statystyki'],['dtour','Turniej'],['shop','Sklep'],['pl','Gracze']];
+Object.assign(ICON,{dtour:ICON.tour,dplay:ICON.play,dhist:ICON.hist,dstat:ICON.rank});
 ui.game=null;
 ui.dsetup=Object.assign({ps:[],start:501,sets:1,legs:3,dbl:1,first:'rnd',opp:'pl',lvl:'adapt',mode:'x01',kit:{}},lsGet('tt-dsetup',{}));
 ui.dsel=null;ui.dtbl={mode:'month',y:new Date().getFullYear(),m:new Date().getMonth()};
-ui.dlive=lsGet('tt-dlive',null);ui.dmod=1;ui.dper='all';ui.dopen=null;ui.dvoice=!!lsGet('tt-dvoice',false);ui.dmusic=lsGet('tt-dmusic','off');ui.dmfull=!!lsGet('tt-dmfull',false);
+ui.dlive=lsGet('tt-dlive',null);ui.dmod=1;ui.dper='all';ui.dopen=null;ui.dvoice=!!lsGet('tt-dvoice',false);ui.dmusic=lsGet('tt-dmusic','off');ui.dtsetup={sel:[],name:'',start:501,sets:1,legs:3,fsets:2,dbl:1};ui.dtview=null;ui.dmfull=!!lsGet('tt-dmfull',false);
 /* ---- muzyka po secie i meczu (darts) ---- */
 const DMU={ctx:null,master:null,audio:null,url:null,tm:null};
 function dMusicPrime(){try{if(!DMU.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)DMU.ctx=new AC()}if(DMU.ctx&&DMU.ctx.state==='suspended')DMU.ctx.resume()}catch(e){}}
@@ -2103,13 +2104,14 @@ function dSynth(kind){
   noise(end-1.6,1.6,'bandpass',1100,.5,true);
   [261.6,329.6,392,523.3].forEach(f=>tone(f,end-beat,beat*1.1,'sawtooth',.12,2600));}
 const idbOp=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('tt-music',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>no(q.error);q.onsuccess=()=>{const d=q.result,t=d.transaction('f',mode),r=fn(t.objectStore('f'));t.oncomplete=()=>{d.close();ok(r&&r.result)};t.onerror=()=>no(t.error)}});
-async function dOwn(kind){
+async function dOwn(kind,lim0,nofb){
   let blob=null;try{blob=await idbOp('readonly',st=>st.get(kind))}catch(e){}
-  if(!blob){dSynth(kind);return}
+  if(!blob){if(!nofb)dSynth(kind);return}
   dMusicStop();const url=URL.createObjectURL(blob),a=new Audio(url);a.volume=.85;DMU.audio=a;DMU.url=url;
-  const lim=kind==='match'?25:8;
+  const lim=lim0||(kind==='match'?25:8);
   if(ui.dmfull)a.onended=()=>{if(DMU.audio===a)dMusicStop()};else DMU.tm=setTimeout(()=>{DMU.fd=setInterval(()=>{if(!DMU.audio||DMU.audio.volume<.1){dMusicStop();return}DMU.audio.volume=Math.max(0,DMU.audio.volume-.085)},100)},(lim-1)*1000);
   try{await a.play()}catch(e){toast('Nie udało się odtworzyć pliku.')}}
+function dWalk(pid){if(!pid||pid==='bot'||!dmOwn()['w:'+pid])return;dMusicStop();dOwn('w:'+pid,10,true)}
 function dMusic(kind){
   if(ui.dmusic==='off')return;dMusicStop();
   if(ui.dmusic==='own'&&(lsGet('tt-dmown',{})[kind]))dOwn(kind);else dSynth(kind)}
@@ -2118,11 +2120,12 @@ const dmLabel=()=>({off:'wył.',synth:'fanfara',own:'własna'}[ui.dmusic]||'wył
 const musRow=()=>`<div class="row" style="justify-content:flex-end"><button class="btn sm ${ui.dmusic!=='off'?'pri':''}" data-act="dmuscyc" aria-label="Muzyka po secie i meczu">🎵 Muzyka: ${dmLabel()}</button>${ui.dmusic!=='off'?'<button class="btn sm" data-act="dmusstop">⏹ Stop</button>':''}</div>`;
 function musCard(){
   const o=dmOwn(),seg=([v,l])=>`<button data-act="dmusmode" data-v="${v}" class="${ui.dmusic===v?'on':''}">${l}</button>`,
-  row=(k,t)=>`<div class="row" style="justify-content:space-between;gap:8px"><span><b>${t}</b><br><span class="muted" style="font-size:.85rem">${o[k]?esc(o[k]):'brak pliku (gra fanfara)'}</span></span><span class="row" style="gap:6px"><button class="btn sm" data-act="dmustest" data-k="${k}">▶ Test</button><label class="btn sm" style="cursor:pointer">Plik<input type="file" accept="audio/*" id="mus-${k}" hidden></label>${o[k]?`<button class="btn sm danger" data-act="dmusdel" data-k="${k}">Usuń</button>`:''}</span></div>`;
+  row=(k,t,fb)=>`<div class="row" style="justify-content:space-between;gap:8px"><span><b>${t}</b><br><span class="muted" style="font-size:.85rem">${o[k]?esc(o[k]):(fb||'brak pliku (gra fanfara)')}</span></span><span class="row" style="gap:6px"><button class="btn sm" data-act="dmustest" data-k="${k}">▶ Test</button><label class="btn sm" style="cursor:pointer">Plik<input type="file" accept="audio/*" id="mus-${k}" hidden></label>${o[k]?`<button class="btn sm danger" data-act="dmusdel" data-k="${k}">Usuń</button>`:''}</span></div>`;
   return`<section class="card stack"><h3>🎵 Muzyka po secie i meczu</h3><div class="seg">${[['off','Wyłączona'],['synth','Fanfara'],['own','Moja muzyka']].map(seg).join('')}</div>
    <div class="row" style="justify-content:space-between"><span><b>Graj cały utwór</b><br><span class="muted" style="font-size:.85rem">Wył.: po secie do 8 s, po meczu do 25 s. Wł.: cały plik do końca (zatrzymasz go przyciskiem ⏹ Stop).</span></span><button class="btn sm ${ui.dmfull?'pri':''}" data-act="dmusfull" aria-pressed="${ui.dmfull}">${ui.dmfull?'Włączone':'Wyłączone'}</button></div>
    <p class="muted" style="font-size:.85rem">Fanfara to wbudowana, krótka melodia w stylu darta z dopingiem publiczności (set około 4 s, mecz około 15 s). „Moja muzyka” odtwarza Twój plik (np. mp3, którego masz prawo używać), zapisany tylko na tym urządzeniu.</p>
-   ${row('set','Po wygranym secie')}${row('match','Po wygranym meczu')}</section>`}
+   <p class="lbl" style="margin:8px 0 0">Jedna muzyka dla wszystkich</p>${row('set','Po wygranym secie')}${row('match','Po wygranym meczu')}
+   <p class="lbl" style="margin:8px 0 0">Muzyka wejścia (każdy gracz ma swoją)</p><p class="muted" style="font-size:.85rem">Gra, gdy gracz zaczyna swoją pierwszą kolejkę w meczu (do 10 s albo cała, jeśli włączysz „Graj cały utwór”).</p>${plist().map(q=>row('w:'+q.id,esc(q.name),'brak pliku (bez muzyki wejścia)')).join('')}</section>`}
 const saveD=()=>{lsSet('tt-dsetup',ui.dsetup);lsSet('tt-dlive',ui.dlive)};
 const DALL=[];
 for(let n=1;n<=20;n++){DALL.push({t:String(n),v:n,d:false},{t:'D'+n,v:2*n,d:true},{t:'T'+n,v:3*n,d:false})}
@@ -2244,14 +2247,15 @@ function chooserView(){
     <button class="gcard" data-act="game" data-v="pp"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="40" cy="42" r="11" fill="#ff7a1a"/><ellipse cx="36" cy="38" rx="3.500" ry="2" fill="#fff" opacity=".5" transform="rotate(-35 36 38)"/><ellipse cx="22" cy="24" rx="14" ry="15" fill="#d62828" transform="rotate(-30 22 24)"/><path d="M30 36l12 14" stroke="#c9a06b" stroke-width="5" stroke-linecap="round"/></svg><b>Ping Pong</b><span class="muted">${pp?'Mecz w toku':'Mecze, turnieje, trening'}</span></button>
    </div></div></main>`}
 /* ---- nagłówek i nawigacja ---- */
-function dartNav(){return`<nav class="nav" aria-label="Sekcje" style="grid-template-columns:repeat(5,1fr)">${DTABS.map(([k,l])=>`<button data-act="tab" data-v="${k}" ${ui.tab===k?'aria-current="page"':''}><span class="${k==='dplay'&&ui.dlive?'dot':''}">${ICON[k]}</span>${l}</button>`).join('')}</nav>`}
+function dartNav(){return`<nav class="nav" aria-label="Sekcje" style="grid-template-columns:repeat(6,1fr)">${DTABS.map(([k,l])=>`<button data-act="tab" data-v="${k}" ${ui.tab===k?'aria-current="page"':''}><span class="${k==='dplay'&&ui.dlive?'dot':''}">${ICON[k]}</span>${l}</button>`).join('')}</nav>`}
 /* ---- ustawienia meczu ---- */
 function viewDplay(){
   if(ui.dlive)return viewDlive();
   if(ui.kedit)return viewKedit();
   const ps=plist();
   if(!ps.length)return`<section class="card empty"><h2>Zacznijmy od awatarów</h2><p>Gracze są wspólni z Ping Pongiem. Dodaj swojego awatara, a pojawi się tutaj i w obu grach.</p><button class="btn pri" data-act="pnew">Dodaj gracza</button></section>`;
-  const s=ui.dsetup;s.ps=s.ps.filter(id=>S.players[id]);s.kit=s.kit||{};Object.keys(s.kit).forEach(pid=>{if(!s.ps.includes(pid)||!kitsOf(pid).some(k=>k.id===s.kit[pid]))delete s.kit[pid]});
+  const s=ui.dsetup;if(s.tm){const tt=S.tournaments[s.tm.tid],cc=tt&&tt.rounds[s.tm.r]&&tt.rounds[s.tm.r].matches[s.tm.i];if(!cc||cc.w||tt.status!=='active')s.tm=null;else return viewDtm(s)}
+  s.ps=s.ps.filter(id=>S.players[id]);s.kit=s.kit||{};Object.keys(s.kit).forEach(pid=>{if(!s.ps.includes(pid)||!kitsOf(pid).some(k=>k.id===s.kit[pid]))delete s.kit[pid]});
   const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-act="dfmt" data-k="${k}" data-v="${v}" class="${String(s[k])===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
   const kitsOk=s.ps.every(id=>s.kit[id]),ready=(s.opp==='bot'?s.ps.length===1:s.ps.length>=2)&&kitsOk,last=Object.values(S.darts).sort((a,b)=>b.t.localeCompare(a.t)).slice(0,3),atc=s.mode==='atc';
   return`<div class="stack"><section class="card stack"><h2>Nowy mecz w darta</h2>
@@ -2275,6 +2279,62 @@ function viewDplay(){
    <div class="row"><button class="btn pri" data-act="dstart" ${ready?'':'disabled'}>Zaczynamy</button></div></section>
    ${musCard()}
    ${last.length?`<section class="card"><h3 style="margin-bottom:8px">Ostatnie mecze</h3>${last.map(dRow).join('')}</section>`:''}</div>`}
+/* ---- turniej w darcie ---- */
+const dtList=()=>Object.values(S.tournaments).filter(t=>t.game==='dart');
+const activeDT=()=>dtList().filter(t=>t.status==='active').sort((x,y)=>y.created.localeCompare(x.created))[0];
+const dtSets=(t,r)=>r===t.rounds.length-1?t.dd.fsets:t.dd.sets;
+const dtFmt=(t,r)=>{const st=dtSets(t,r);return t.dd.start+' · '+(st===1?'1 set':'do '+st+' setów')+', w secie do '+t.dd.legs+' '+(t.dd.legs===1?'lega':'legów')+(t.dd.dbl?' · double out':'')};
+function dtAdvance(rec){
+  const t=S.tournaments[rec.tid];if(!t)return;const c=clone(t),cell=c.rounds[rec.tr].matches[rec.ti],d=dDerive(dRec(rec)),multi=rec.sets>1;
+  cell.w=rec.w;cell.mid=rec.id;cell.sa=multi?d.sets[0]:d.pst[0].legW;cell.sb=multi?d.sets[1]:d.pst[1].legW;
+  if(rec.tr===c.rounds.length-1){c.champ=rec.w;c.status='done';c.done=new Date().toISOString()}
+  else c.rounds[rec.tr+1].matches[rec.ti>>1][rec.ti%2===0?'a':'b']=rec.w;
+  if(c.status==='done')ui.dtview=c.id;put('tournaments',c.id,c)}
+function dtBracket(t,interactive){
+  const n=t.rounds.length;
+  const cell=(id,sc,win,empty)=>`<div class="bp ${win?'win':''} ${empty?'wait':''}">${id?avb(av_(id),30):'<span class="avb" style="--s:30px"></span>'}<span class="n">${id?esc(nm(id)):empty}</span><span class="s num">${sc==null?'':sc}</span></div>`;
+  return`<div class="bracket">${t.rounds.map((R,r)=>`<div class="col"><h3>${roundName(r,n)}</h3><div class="ms">${R.matches.map((m,i)=>{
+    const play=interactive&&m.a&&m.b&&!m.w&&t.status==='active';
+    const ea=m.bye&&!m.a?'wolny los':'czeka na rywala',eb=m.bye&&!m.b?'wolny los':'czeka na rywala';
+    return`<div class="bm ${play?'play':''}">${cell(m.a,m.w?m.sa:null,m.w&&m.w===m.a,m.a?'':ea)}${cell(m.b,m.w?m.sb:null,m.w&&m.w===m.b,m.b?'':eb)}
+     ${play?`<div class="go"><button class="btn sm pri" style="font-size:.95rem;padding:6px 16px" data-act="dtplay" data-t="${t.id}" data-r="${r}" data-i="${i}">Graj</button></div>`:''}</div>`}).join('')}</div></div>`).join('')}</div>`}
+function viewDtour(){
+  const ps=plist(),view=ui.dtview&&S.tournaments[ui.dtview]||activeDT();
+  if(view){
+    const t=view,isA=t.status==='active';
+    const champ=t.champ?`<section class="card champ">${avf(av_(t.champ),130)}<div><p class="muted">Mistrz turnieju</p><h2>${esc(nm(t.champ))}</h2><p class="muted">${esc(t.name)} · ${fmtShort(t.done||t.created)}</p></div></section>`:'';
+    return`<div class="stack">${champ}<section class="card stack"><div class="row" style="justify-content:space-between"><div><h2>🎯 ${esc(t.name)}</h2><p class="muted">${t.players.length} graczy · ${esc(dtFmt(t,0))}${t.dd.fsets!==t.dd.sets?' · finał do '+t.dd.fsets+' setów':''}</p></div>
+     <div class="row">${ui.dtview?'<button class="btn sm" data-act="dtback">Wróć</button>':''}${isA?`<button class="btn sm danger ${ui.confirm==='dtabort'?'ask':''}" data-act="dtabort" data-t="${t.id}">${ui.confirm==='dtabort'?'Na pewno przerwać?':'Przerwij turniej'}</button>`:''}</div></div>
+     ${isA?'<p class="muted">Pary z pomarańczową ramką są gotowe do gry. Przed meczem każdy wybiera zestaw rzutek. Rozgrywaj je w dowolnej kolejności. Mistrz dostaje klejnoty i paczkę, finalista też.</p>':''}
+     ${dtBracket(t,isA)}</section></div>`}
+  if(ps.length<3)return`<section class="card empty"><h2>Turniej w darcie od trzech graczy</h2><p>${ps.length===0?'Dodaj awatary uczestników.':'Masz '+ps.length+' graczy. Dodaj kolejnych, żeby zrobić drabinkę.'}</p><button class="btn pri" data-act="pnew">Dodaj gracza</button></section>`;
+  const ts=ui.dtsetup;ts.sel=ts.sel.filter(id=>S.players[id]);
+  const n=ts.sel.length;let size=2;while(size<n)size*=2;
+  const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-act="dtfmt" data-k="${k}" data-v="${v}" class="${String(ts[k])===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
+  const past=dtList().filter(t=>t.status==='done').sort((a,b)=>b.created.localeCompare(a.created));
+  return`<div class="stack"><section class="card stack"><h2>Nowy turniej w darcie</h2><p class="muted">Drabinka pucharowa: przegrany odpada, wygrany gra dalej. Kolejność losujemy.</p>
+   <div><span class="lbl">Uczestnicy</span><div class="pick">${ps.map(p=>`<button class="pk t ${ts.sel.includes(p.id)?'on':''}" data-act="dtsel" data-id="${p.id}" aria-pressed="${ts.sel.includes(p.id)}">${avb(p.av,40)}<span>${esc(p.name)}</span></button>`).join('')}</div>
+   <p class="muted" style="margin-top:8px">${n<3?'Wybierz co najmniej 3 graczy.':`Wybrano ${n}. Drabinka na ${size} miejsc${size-n?', wolne losy: '+(size-n):''}.`}</p></div>
+   <div><span class="lbl">Gra od</span>${seg('start',[[301,'301'],[501,'501'],[701,'701']])}</div>
+   <div><span class="lbl">Do ilu wygranych setów (mecze)</span>${seg('sets',[[1,'1'],[2,'2'],[3,'3']])}</div>
+   <div><span class="lbl">Do ilu wygranych setów (finał)</span>${seg('fsets',[[1,'1'],[2,'2'],[3,'3'],[4,'4']])}</div>
+   <div><span class="lbl">Ile legów w secie</span>${seg('legs',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']])}</div>
+   <div><span class="lbl">Zakończenie lega</span>${seg('dbl',[[1,'Double out'],[0,'Dowolny rzut']])}</div>
+   <div><label class="lbl" for="dt-name">Nazwa (opcjonalnie)</label><input id="dt-name" maxlength="40" value="${esc(ts.name)}" placeholder="Turniej darta ${fmtShort(new Date())}" style="width:100%;max-width:360px;border:2px solid var(--line);background:var(--surface2);border-radius:12px;padding:10px 14px"></div>
+   <div><button class="btn pri" data-act="dtstart" ${n>=3?'':'disabled'}>Losuj drabinkę i zaczynamy</button></div></section>
+   ${past.length?`<section class="card"><h3 style="margin-bottom:10px">Zakończone turnieje</h3>${past.map(t=>`<div class="mrow" style="grid-template-columns:auto 1fr auto"><span>${avb(av_(t.champ),44)}</span><div><b>${esc(t.name)}</b><div class="muted" style="font-size:.85rem">${fmtShort(t.done||t.created)} · mistrz: ${esc(nm(t.champ))}</div></div><button class="btn sm" data-act="dtopen" data-t="${t.id}">Drabinka</button></div>`).join('')}</section>`:''}</div>`}
+function dKitPick(s){
+  const kitsOk=s.ps.every(id=>s.kit[id]);
+  return`<div><span class="lbl">Zestawy rzutek (wybierz, czym rzucasz)</span>${s.ps.map(id=>{const ks=kitsOf(id);return`<div class="kitpick"><b>${esc(nm(id))}</b><div class="kits">${ks.map(k=>`<button class="kit ${s.kit[id]===k.id?'on':''}" data-act="kpick" data-pid="${id}" data-id="${k.id}" aria-pressed="${s.kit[id]===k.id}">${dartSvg(k,78)}<span>${esc(k.n)}</span><small>${k.g} g</small></button>`).join('')}<button class="kit add" data-act="knew" data-pid="${id}" data-pick="1">+ ${ks.length?'Nowy zestaw':'Dodaj zestaw rzutek'}</button></div></div>`}).join('')}${kitsOk?'':'<p class="muted" style="font-size:.85rem;margin-top:4px">Każdy gracz musi wybrać zestaw rzutek, żeby zacząć mecz.</p>'}</div>`}
+function viewDtm(s){
+  const t=S.tournaments[s.tm.tid],cell=t.rounds[s.tm.r].matches[s.tm.i];
+  s.ps=[cell.a,cell.b];s.kit=s.kit||{};Object.keys(s.kit).forEach(pid=>{if(!s.ps.includes(pid)||!kitsOf(pid).some(k=>k.id===s.kit[pid]))delete s.kit[pid]});
+  s.ps.forEach(id=>{if(!s.kit[id]&&kitsOf(id).length===1)s.kit[id]=kitsOf(id)[0].id});
+  const ok=s.ps.every(id=>s.kit[id]);
+  return`<div class="stack"><section class="card stack"><h2>🏆 ${esc(t.name)}</h2><p class="muted">${roundName(s.tm.r,t.rounds.length)} · ${esc(dtFmt(t,s.tm.r))}</p>
+   <div class="row" style="justify-content:space-around">${s.ps.map(id=>`<div style="text-align:center">${avf(av_(id),90)}<b>${esc(nm(id))}</b></div>`).join('<b style="font-size:1.4rem">vs</b>')}</div>
+   ${dKitPick(s)}
+   <div class="row"><button class="btn pri" data-act="dstart" ${ok?'':'disabled'}>Zaczynamy</button><button class="btn" data-act="dtmcancel">Wróć do drabinki</button></div></section></div>`}
 /* ---- Around the Clock ---- */
 const aNum=t=>t==='0'?0:(t==='25'||t==='50')?25:+t.replace(/^[DT]/,'');
 const aTgt=p=>p>20?25:p;
@@ -2371,7 +2431,8 @@ function dFeedback(b,a,L){
     if(a.legsLog.length>b.legsLog.length){
       const lg=a.legsLog[a.legsLog.length-1],w=dN(L,lg.p);
       msg=(a.done?'Mecz dla ':a.sets.some((x,i)=>x>b.sets[i])?'Set dla ':'Leg dla ')+w+' ('+lg.darts+' rzutów)';
-      say.length=0;say.push(a.done?'Mecz wygrywa '+w:a.sets.some((x,i)=>x>b.sets[i])?'Set dla '+w:'Leg dla '+w);if(a.done)dMusic('match');else if(a.sets.some((x,i)=>x>b.sets[i]))dMusic('set')}}
+      say.length=0;say.push(a.done?'Mecz wygrywa '+w:a.sets.some((x,i)=>x>b.sets[i])?'Set dla '+w:'Leg dla '+w);if(a.done)dMusic('match');else if(a.sets.some((x,i)=>x>b.sets[i]))dMusic('set')}
+    else if(!a.done&&a.turn!==b.turn){const q=L.ps[a.turn];L.wk=L.wk||[];if(q&&q!=='bot'&&!L.wk.includes(q)){L.wk.push(q);dWalk(q)}}}
   if(msg)toast(msg);
   if(ui.dvoice&&say.length)speak(say.join('. '))}
 function dThrow(n){
@@ -2396,7 +2457,8 @@ function dStart(first){dMusicPrime();
   if(s.ps.some(id=>!s.kit[id])){toast('Wybierz zestaw rzutek dla każdego gracza.');return}
   const ps=bot?[s.ps[0],'bot']:s.ps.slice(),f=first!=null?first:(s.first==='rnd'?rint(ps.length):0);
   ui.dlive={ps,start:s.start,sets:s.sets,legs:s.legs,dbl:s.dbl?1:0,first:f,tk:[],st:new Date().toISOString(),kit:ps.map(id=>id==='bot'?null:s.kit[id])};
-  s.kit={};
+  if(s.tm){Object.assign(ui.dlive,{tid:s.tm.tid,tr:s.tm.r,ti:s.tm.i});s.tm=null}
+  s.kit={};ui.dlive.wk=[ps[f]];dWalk(ps[f]);
   if(s.mode==='atc')ui.dlive.mode='atc';
   if(bot){const ha=dHumanAvg(s.ps[0]);ui.dlive.bot={i:1,level:s.lvl,prior:ha||40,name:'Bot ('+dlvName(s.lvl).toLowerCase()+')'}}
   ui.dmod=1;saveD();keepAwake();render();window.scrollTo(0,0)}
@@ -2406,10 +2468,11 @@ async function dSave(rematch){if(!ui.dmfull)dMusicStop();
   rec.ks=L.ps.map((id,i)=>L.bot&&i===L.bot.i?null:kitSnap(liveKit(L,i)));
   if(L.bot)rec.bot={level:L.bot.level,name:L.bot.name};
   if(L.mode==='atc')rec.mode='atc';
+  if(L.tid){rec.tid=L.tid;rec.tr=L.tr;rec.ti=L.ti;rematch=false}
   const ps=L.bot?[L.ps[0]]:L.ps.slice(),nf=(L.first+1)%L.ps.length;
   const before=computeProgress(),rb=Object.fromEntries(L.ps.filter(i=>S.players[i]).map(i=>[i,dRewards(i).out.length]));ui.dlive=null;saveD();
   if(rematch){ui.dsetup.kit={};L.ps.forEach((id,i)=>{if(L.kit&&L.kit[i])ui.dsetup.kit[id]=L.kit[i]});ui.dsetup.ps=ps;ui.dsetup.start=L.start;ui.dsetup.sets=L.sets;ui.dsetup.legs=L.legs;ui.dsetup.dbl=L.dbl;ui.dsetup.mode=L.mode==='atc'?'atc':'x01';ui.tab='dplay';await put('darts',id,rec);dStart(nf);toast('Zapisano. Rewanż!'+(L.mode==='atc'?'':dGain(before,L,rb)))}
-  else{ui.tab='dhist';await put('darts',id,rec);toast('Mecz zapisany.'+(L.mode==='atc'?'':dGain(before,L,rb)))}}
+  else{ui.tab=L.tid?'dtour':'dhist';await put('darts',id,rec);if(L.tid)dtAdvance(rec);toast('Mecz zapisany.'+(L.mode==='atc'?'':dGain(before,L,rb)))}}
 function dGain(b,L,rb){const a=computeProgress(),out=[];L.ps.forEach(id=>{if(!S.players[id]||!a[id])return;const c=a[id].gems-((b[id]||{}).gems||0);if(c>0)out.push(nm(id)+' +'+c+' '+GEMW(c));const o=DUNL.filter(u=>u[2]>((b[id]||{}).dpts||0)&&u[2]<=a[id].dpts);o.forEach(u=>out.push(nm(id)+' odblokowuje: '+unlockLabel(u)));KUNL.filter(u=>u[2]>((b[id]||{}).dpts||0)&&u[2]<=a[id].dpts).forEach(u=>out.push(nm(id)+' odblokowuje ulepszenie zestawu: '+KOPTS[u[0]][0]+' '+(KOPTS[u[0]][1].find(x=>x[0]===u[1])||[,u[1]])[1]));(a[id].dmedals||[]).filter(m=>!((b[id]||{}).dmedals||[]).includes(m)).forEach(m=>out.push(nm(id)+' zdobywa medal: '+DMEDALS.find(q=>q.id===m).n));if(a[id].dpts&&dLevel(a[id].dpts)>dLevel((b[id]||{}).dpts||0))out.push(nm(id)+' awansuje na poziom '+dLevel(a[id].dpts)+' w darcie');const nw=dRewards(id).out.length-((rb||{})[id]||0);if(nw>0)out.push(nm(id)+' ma '+nw+' '+plural(nw,'nagrodę','nagrody','nagród')+' do odebrania w Sklepie')});return out.length?' '+out.join('. ')+'.':''}
 /* ---- historia ---- */
 const isA=m=>m.mode==='atc';
@@ -2499,11 +2562,25 @@ Object.assign(H,{
  dmod:d=>{ui.dmod=ui.dmod===+d.v?1:+d.v;render()},
  dthrow:d=>dThrow(+d.n),
  dundo:dUndo,
+ dtsel:d=>{const a=ui.dtsetup.sel,i=a.indexOf(d.id);i>=0?a.splice(i,1):a.push(d.id);render()},
+ dtfmt:d=>{ui.dtsetup[d.k]=+d.v;render()},
+ dtstart:()=>{const ts=ui.dtsetup;if(ts.sel.length<3)return;const nmEl=document.getElementById('dt-name');if(nmEl)ts.name=nmEl.value;
+   const t=buildTournament(shuffle(ts.sel),{name:(ts.name||'').trim()||'Turniej darta '+fmtShort(new Date()),bo:1,finalBo:1,to:0});
+   t.game='dart';t.dd={start:ts.start,sets:ts.sets,legs:ts.legs,fsets:Math.max(ts.fsets,ts.sets),dbl:ts.dbl?1:0};
+   ts.name='';ts.sel=[];ui.dtview=null;put('tournaments',t.id,t);window.scrollTo(0,0)},
+ dtplay:d=>{if(ui.dlive){toast('Najpierw dokończ trwający mecz.');ui.tab='dplay';render();return}
+   const t=S.tournaments[d.t],r=+d.r,i=+d.i,c=t&&t.rounds[r].matches[i];if(!c||!c.a||!c.b||c.w)return;
+   const s=ui.dsetup;s.ps=[c.a,c.b];s.opp='pl';s.mode='x01';s.start=t.dd.start;s.sets=dtSets(t,r);s.legs=t.dd.legs;s.dbl=t.dd.dbl;s.first='rnd';s.kit={};s.tm={tid:t.id,r,i};
+   ui.tab='dplay';saveD();render();window.scrollTo(0,0)},
+ dtmcancel:()=>{ui.dsetup.tm=null;ui.tab='dtour';saveD();render()},
+ dtabort:d=>ask('dtabort',()=>del('tournaments',d.t)),
+ dtopen:d=>{ui.dtview=d.t;render();window.scrollTo(0,0)},
+ dtback:()=>{ui.dtview=null;render()},
  dmuscyc:()=>{const o=dmOwn(),has=o.set||o.match,nx={off:'synth',synth:has?'own':'off',own:'off'}[ui.dmusic]||'off';ui.dmusic=nx;lsSet('tt-dmusic',nx);dMusicStop();if(nx!=='off'){dMusicPrime();toast('Muzyka: '+dmLabel()+'.')}render()},
  dmusstop:()=>{dMusicStop()},
  dmusfull:()=>{ui.dmfull=!ui.dmfull;lsSet('tt-dmfull',ui.dmfull);render()},
  dmusmode:d=>{ui.dmusic=d.v;lsSet('tt-dmusic',d.v);dMusicStop();dMusicPrime();render()},
- dmustest:d=>{dMusicPrime();dMusicStop();const m=ui.dmusic;if(m==='own'&&dmOwn()[d.k])dOwn(d.k);else dSynth(d.k)},
+ dmustest:d=>{dMusicPrime();dMusicStop();if(d.k.indexOf('w:')===0){dOwn(d.k,10,true);return}const m=ui.dmusic;if(m==='own'&&dmOwn()[d.k])dOwn(d.k);else dSynth(d.k)},
  dmusdel:async d=>{try{await idbOp('readwrite',st=>st.delete(d.k))}catch(e){}const o=dmOwn();delete o[d.k];lsSet('tt-dmown',o);render()},
  dvoice:()=>{ui.dvoice=!ui.dvoice;lsSet('tt-dvoice',ui.dvoice);if(!ui.dvoice){try{TTS&&TTS.cancel()}catch(e){}}render()},
  ddrop:()=>ask('ddrop',()=>{ui.dlive=null;saveD();try{TTS&&TTS.cancel()}catch(e){}render()}),
@@ -2543,7 +2620,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='k-g'&&ui.kedit)ui.kedit.g=e.target.value;
   if(e.target.id==='tr-sens'){ui.train.sens=+e.target.value;saveTrain();const m=$('#tr-th');if(m)m.style.left=Math.min(100,sensToTh(ui.train.sens)/.6*100)+'%'}});
 document.addEventListener('change',e=>{
-  if(e.target.id==='mus-set'||e.target.id==='mus-match'){const k=e.target.id.slice(4),f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>15e6){toast('Plik jest za duży (maks. 15 MB).');return}idbOp('readwrite',st=>st.put(f,k)).then(()=>{const o=dmOwn();o[k]=f.name;lsSet('tt-dmown',o);if(ui.dmusic==='off'){ui.dmusic='own';lsSet('tt-dmusic','own')}toast('Zapisano muzykę.');render()}).catch(()=>toast('Nie udało się zapisać pliku.'));return}
+  if((e.target.id||'').startsWith('mus-')){const k=e.target.id.slice(4),f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>15e6){toast('Plik jest za duży (maks. 15 MB).');return}idbOp('readwrite',st=>st.put(f,k)).then(()=>{const o=dmOwn();o[k]=f.name;lsSet('tt-dmown',o);if(ui.dmusic==='off'){ui.dmusic='own';lsSet('tt-dmusic','own')}toast('Zapisano muzykę.');render()}).catch(()=>toast('Nie udało się zapisać pliku.'));return}
   if(e.target.id==='imp'){importData(e.target.files[0]);e.target.value='';return}
   const k=e.target.dataset&&e.target.dataset.chg;if(!k)return;const v=e.target.value;
   if(k==='dper')ui.dper=v;if(k==='period')ui.period=v;if(k==='hf')ui.hf=v;if(k==='h2ha')ui.h2h.a=v;if(k==='h2hb')ui.h2h.b=v;render()});
