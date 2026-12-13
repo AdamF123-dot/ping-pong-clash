@@ -109,3 +109,5 @@ Po wejściu do aplikacji pojawia się pytanie „W co dzisiaj gramy?” z wybore
 - **Muzyka wejścia:** gra utwór pierwszego rzucającego do Stop, a gdy ten gracz skończy pierwszą kolejkę, rusza utwór następnego gracza, też do Stop.
 - **Trening wykończeń:** losowa liczba do zamknięcia (double out) w trzech rzutach, zakresy łatwe/średnie/trudne/wszystkie, podpowiedź trasy, statystyka skuteczności i najtrudniejszych liczb; klejnoty za udane wykończenia (do 20 dziennie).
 - **Statystyki:** mapa trafień na tarczy (osobno pola pojedyncze, double i triple), udział double/triple/pudeł oraz wykres średniej w kolejnych meczach.
+- **Czyszczenie tarczy** (dart): zamaluj każde pole tarczy – single zewnętrzny i wewnętrzny (2 trafienia), double i triple każdej liczby oraz 25 i bull. Solo, razem (współpraca) lub na wyścig; każdy gracz wybiera kolor, tarcza pokazuje, kto które pole zamalował. „Zapisz i dokończ później”, wznawianie, historia i statystyki.
+- Muzyka wejścia gra teraz **przed rozpoczęciem gry** (każdy zawodnik do Stop, potem następny), także w ATC i czyszczeniu tarczy.
