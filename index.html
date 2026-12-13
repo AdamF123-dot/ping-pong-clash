@@ -243,6 +243,12 @@ select{background:var(--surface2);border:1.5px solid var(--line);border-radius:1
 .dtrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}.dtr{background:var(--surface2);border-radius:10px;padding:4px 6px;text-align:center;opacity:.55;display:flex;flex-direction:column}.dtr.on{opacity:1;outline:2px solid var(--line)}.dtr i{font-style:normal;font-size:.7rem;color:var(--muted)}
 .dturn{font-style:normal;font-size:.7rem;background:var(--ball);color:var(--on-ball);border-radius:99px;padding:1px 8px}
 .drem{font-family:var(--font-d);font-size:3.2rem;line-height:1;font-weight:600}
+.dstrip{position:sticky;top:0;z-index:30;display:flex;gap:6px;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:5px;box-shadow:0 6px 14px rgba(0,0,0,.12)}
+.ds{flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;grid-template-areas:'n n' 'b d';align-items:baseline;gap:0 6px;border-radius:10px;padding:3px 10px;background:var(--surface2)}.ds span{grid-area:n}.ds b{grid-area:b}.ds small{grid-area:d}.ds.on{background:color-mix(in srgb,var(--ball) 22%,var(--surface));outline:2px solid var(--ball)}
+.ds span{font-weight:800;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds b{font-family:var(--font-d);font-size:1.7rem;line-height:1}.ds small{font-size:.75rem;color:var(--muted);font-weight:700}
+@media(max-width:560px){.dplayers{grid-template-columns:1fr 1fr!important;gap:6px!important}.dp{padding:6px!important}.dp .dkit{display:none}.drem{font-size:2.4rem}.dsub{gap:8px;font-size:.74rem;flex-wrap:wrap;justify-content:center}.dph{font-size:.88rem}.dph .dturn{display:none}}
+.fint{font-family:var(--font-d);font-size:5rem;line-height:1;font-weight:600;text-align:center}.fres{border-radius:14px;padding:10px;text-align:center;font-weight:800}.fres.ok{background:#d9f2e3;color:#0d5c32}.fres.no{background:#fde4e1;color:#9b1c10}
+.hm{display:block;margin:0 auto;max-width:300px;width:100%}.hmn{font:700 7px system-ui;fill:var(--muted)}
 .dsub{display:flex;gap:12px;font-size:.82rem;color:var(--muted)}.dsub b{color:var(--ink)}
 .dvisit{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .dslots{display:flex;gap:8px}.dslot{min-width:56px;height:44px;border:2px dashed var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted)}.dslot.f{border-style:solid;border-color:var(--ink);color:var(--ink);background:var(--surface2)}
@@ -2075,7 +2081,7 @@ Object.assign(ICON,{dtour:ICON.tour,dplay:ICON.play,dhist:ICON.hist,dstat:ICON.r
 ui.game=null;
 ui.dsetup=Object.assign({ps:[],start:501,sets:1,legs:3,dbl:1,first:'rnd',opp:'pl',lvl:'adapt',mode:'x01',kit:{}},lsGet('tt-dsetup',{}));
 ui.dsel=null;ui.dtbl={mode:'month',y:new Date().getFullYear(),m:new Date().getMonth()};
-ui.dlive=lsGet('tt-dlive',null);ui.dmod=1;ui.dper='all';ui.dopen=null;ui.dvoice=!!lsGet('tt-dvoice',false);ui.dmusic=lsGet('tt-dmusic','off');ui.dtsetup={sel:[],name:'',start:501,sets:1,legs:3,fsets:2,dbl:1};ui.dtview=null;ui.dmfull=!!lsGet('tt-dmfull',false);
+ui.dlive=lsGet('tt-dlive',null);ui.dmod=1;ui.dper='all';ui.dopen=null;ui.dvoice=!!lsGet('tt-dvoice',false);ui.dmusic=lsGet('tt-dmusic','off');ui.dfinset={pid:null,rng:'m'};ui.dfin=null;ui.dtsetup={sel:[],name:'',start:501,sets:1,legs:3,fsets:2,dbl:1};ui.dtview=null;ui.dmfull=!!lsGet('tt-dmfull',false);
 /* ---- muzyka po secie i meczu (darts) ---- */
 const DMU={ctx:null,master:null,audio:null,url:null,tm:null};
 function dMusicPrime(){try{if(!DMU.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)DMU.ctx=new AC()}if(DMU.ctx&&DMU.ctx.state==='suspended')DMU.ctx.resume()}catch(e){}}
@@ -2130,7 +2136,7 @@ function musCard(){
    <div class="row" style="justify-content:space-between"><span><b>Graj cały utwór</b><br><span class="muted" style="font-size:.85rem">Dotyczy muzyki po secie i meczu. Wył.: po secie do 8 s, po meczu do 25 s. Wł.: cały plik do końca (zatrzymasz go przyciskiem ⏹ Stop).</span></span><button class="btn sm ${ui.dmfull?'pri':''}" data-act="dmusfull" aria-pressed="${ui.dmfull}">${ui.dmfull?'Włączone':'Wyłączone'}</button></div>
    <p class="muted" style="font-size:.85rem">Fanfara to wbudowana, krótka melodia w stylu darta z dopingiem publiczności (set około 4 s, mecz około 15 s). „Moja muzyka” odtwarza Twój plik (np. mp3, którego masz prawo używać), zapisany tylko na tym urządzeniu.</p>
    <p class="lbl" style="margin:8px 0 0">Jedna muzyka dla wszystkich</p>${row('set','Po wygranym secie')}${row('match','Po wygranym meczu')}
-   <p class="lbl" style="margin:8px 0 0">Muzyka wejścia (każdy gracz ma swoją)</p><p class="muted" style="font-size:.85rem">Po starcie meczu gra utwór pierwszego gracza aż do kliknięcia ⏹ Stop (albo do końca pliku), potem utwór drugiego gracza i tak dalej. W polu „Start od” ustawisz, od której minuty ma się zaczynać (np. 2:00).</p>${plist().map(q=>row('w:'+q.id,esc(q.name),'brak pliku (bez muzyki wejścia)')).join('')}</section>`}
+   <p class="lbl" style="margin:8px 0 0">Muzyka wejścia (każdy gracz ma swoją)</p><p class="muted" style="font-size:.85rem">Po starcie meczu gra utwór pierwszego rzucającego aż do kliknięcia ⏹ Stop. Gdy ten gracz skończy swoją pierwszą kolejkę, rusza utwór następnego gracza, też do Stop. W polu „Start od” ustawisz, od której minuty ma się zaczynać (np. 2:00).</p>${plist().map(q=>row('w:'+q.id,esc(q.name),'brak pliku (bez muzyki wejścia)')).join('')}</section>`}
 const saveD=()=>{lsSet('tt-dsetup',ui.dsetup);lsSet('tt-dlive',ui.dlive)};
 const DALL=[];
 for(let n=1;n<=20;n++){DALL.push({t:String(n),v:n,d:false},{t:'D'+n,v:2*n,d:true},{t:'T'+n,v:3*n,d:false})}
@@ -2260,6 +2266,7 @@ function dartNav(){return`<nav class="nav" aria-label="Sekcje" style="grid-templ
 function viewDplay(){
   if(ui.dlive)return viewDlive();
   if(ui.kedit)return viewKedit();
+  if(ui.dfin)return viewDfin();
   const ps=plist();
   if(!ps.length)return`<section class="card empty"><h2>Zacznijmy od awatarów</h2><p>Gracze są wspólni z Ping Pongiem. Dodaj swojego awatara, a pojawi się tutaj i w obu grach.</p><button class="btn pri" data-act="pnew">Dodaj gracza</button></section>`;
   const s=ui.dsetup;if(s.tm){const tt=S.tournaments[s.tm.tid],cc=tt&&tt.rounds[s.tm.r]&&tt.rounds[s.tm.r].matches[s.tm.i];if(!cc||cc.w||tt.status!=='active')s.tm=null;else return viewDtm(s)}
@@ -2285,6 +2292,7 @@ function viewDplay(){
    <div><span class="lbl">Kto zaczyna</span>${seg('first',[['rnd','Losowo'],['first',s.opp==='bot'?'Ja':'Pierwszy z listy']])}</div>
    <p class="muted">${atc?'Around the Clock: 1, 2, 3 … 20, bull.':s.start+', '+(s.sets===1?'jeden set':'do '+s.sets+' setów')+', w secie do '+s.legs+' '+(s.legs===1?'lega':'legów')+'.'}</p>
    <div class="row"><button class="btn pri" data-act="dstart" ${ready?'':'disabled'}>Zaczynamy</button></div></section>
+   ${finCard()}
    ${musCard()}
    ${last.length?`<section class="card"><h3 style="margin-bottom:8px">Ostatnie mecze</h3>${last.map(dRow).join('')}</section>`:''}</div>`}
 /* ---- turniej w darcie ---- */
@@ -2414,7 +2422,8 @@ function viewDlive(){
      ${dDetails(L,d)}
      <div class="row"><button class="btn pri" data-act="dsave">Zapisz mecz</button><button class="btn" data-act="dsaverm">Zapisz i rewanż</button><button class="btn" data-act="dundo">Cofnij ostatni rzut</button>
      <button class="btn danger ${ui.confirm==='ddrop'?'ask':''}" data-act="ddrop">${ui.confirm==='ddrop'?'Na pewno odrzucić?':'Odrzuć mecz'}</button></div></section></div>`}
-  return`<div class="stack"><section class="card stack">
+  const strip=`<div class="dstrip" aria-live="polite">${L.ps.map((id,i)=>{const on=i===cur,rr=on&&d.visit.length?Math.max(0,d.rem[i]-vsum):d.rem[i];return`<div class="ds ${on?'on':''}"><span>${esc(names[i])}</span><b class="num">${rr}</b>${on&&d.visit.length?`<small>−${vsum}</small>`:''}</div>`}).join('')}</div>`;
+  return`<div class="stack"><section class="card stack">${strip}
    <div class="row" style="justify-content:space-between"><span class="chip t">${esc(dChip(L))}</span><button class="btn sm ${ui.dvoice?'pri':''}" data-act="dvoice" aria-pressed="${ui.dvoice}" style="${ui.dvoice?'font-size:.9rem;padding:6px 14px':''}">🔊 Głos: ${ui.dvoice?'wł.':'wył.'}</button></div>
    ${musRow()}<div class="dplayers">${players}</div>
    <div class="dvisit"><div class="dslots">${slot(0)}${slot(1)}${slot(2)}</div><div class="dvs"><span class="muted">${botTurn?'🤖 ':''}${esc(names[cur])}: kolejka</span><b class="num">${vsum}</b>${d.visit.length?`<span class="muted">zostanie ${Math.max(0,d.rem[cur]-vsum)}</span>`:''}</div></div>
@@ -2439,7 +2448,8 @@ function dFeedback(b,a,L){
     if(a.legsLog.length>b.legsLog.length){
       const lg=a.legsLog[a.legsLog.length-1],w=dN(L,lg.p);
       msg=(a.done?'Mecz dla ':a.sets.some((x,i)=>x>b.sets[i])?'Set dla ':'Leg dla ')+w+' ('+lg.darts+' rzutów)';
-      say.length=0;say.push(a.done?'Mecz wygrywa '+w:a.sets.some((x,i)=>x>b.sets[i])?'Set dla '+w:'Leg dla '+w);if(a.done)dMusic('match');else if(a.sets.some((x,i)=>x>b.sets[i]))dMusic('set')}}
+      say.length=0;say.push(a.done?'Mecz wygrywa '+w:a.sets.some((x,i)=>x>b.sets[i])?'Set dla '+w:'Leg dla '+w);if(a.done)dMusic('match');else if(a.sets.some((x,i)=>x>b.sets[i]))dMusic('set')}
+    else if(!a.done&&a.turn!==b.turn){const q=L.ps[a.turn];L.wk=L.wk||[];if(q&&q!=='bot'&&!L.wk.includes(q)){L.wk.push(q);if(dmOwn()['w:'+q]){if(DMU.walk)DMU.wq.push(q);else{DMU.wq=[q];dWalkNext()}}}}}
   if(msg)toast(msg);
   if(ui.dvoice&&say.length)speak(say.join('. '))}
 function dThrow(n){
@@ -2465,7 +2475,7 @@ function dStart(first){dMusicPrime();
   const ps=bot?[s.ps[0],'bot']:s.ps.slice(),f=first!=null?first:(s.first==='rnd'?rint(ps.length):0);
   ui.dlive={ps,start:s.start,sets:s.sets,legs:s.legs,dbl:s.dbl?1:0,first:f,tk:[],st:new Date().toISOString(),kit:ps.map(id=>id==='bot'?null:s.kit[id])};
   if(s.tm){Object.assign(ui.dlive,{tid:s.tm.tid,tr:s.tm.r,ti:s.tm.i});s.tm=null}
-  s.kit={};dMusicStop();DMU.wq=ps.slice(f).concat(ps.slice(0,f)).filter(id=>id!=='bot'&&dmOwn()['w:'+id]);dWalkNext();
+  s.kit={};dMusicStop();ui.dlive.wk=[ps[f]];DMU.wq=[ps[f]].filter(id=>id!=='bot'&&dmOwn()['w:'+id]);dWalkNext();
   if(s.mode==='atc')ui.dlive.mode='atc';
   if(bot){const ha=dHumanAvg(s.ps[0]);ui.dlive.bot={i:1,level:s.lvl,prior:ha||40,name:'Bot ('+dlvName(s.lvl).toLowerCase()+')'}}
   ui.dmod=1;saveD();keepAwake();render();window.scrollTo(0,0)}
@@ -2545,6 +2555,87 @@ function aStatCard(){
   list.forEach(m=>{const d=aDerive({ps:m.ps,first:m.first,tk:m.tk?m.tk.split(' '):[]});m.ps.forEach((id,i)=>{const a=ag[id]||(ag[id]={id,g:0,w:0,best:0,wd:0,hits:0,darts:0});a.g++;a.hits+=d.hits[i];a.darts+=d.darts[i];if(d.winner===i){a.w++;a.wd+=d.darts[i];a.best=a.best?Math.min(a.best,d.darts[i]):d.darts[i]}})});
   const rows=Object.values(ag).filter(r=>S.players[r.id]).sort((a,b)=>b.w-a.w||(a.best||999)-(b.best||999));
   return`<section class="card stack"><h2>Around the Clock</h2><div class="tw pt"><table><thead><tr><th>#</th><th>Gracz</th><th title="Mecze wygrane:przegrane">Bilans</th><th title="Najmniej rzutów w wygranym meczu">Rekord</th><th title="Średnia liczba rzutów w wygranych meczach">Śr. rzutów</th><th title="Skuteczność trafień">Celność</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td class="rank1">${i+1}</td><td class="who"><button class="lnk" data-act="dsel" data-id="${r.id}">${avb(S.players[r.id].av,30)}<span>${esc(S.players[r.id].name)}</span></button></td><td><b class="num">${r.w}:${r.g-r.w}</b></td><td class="num">${r.best||'–'}</td><td class="num">${r.w?f1d(r.wd/r.w):'–'}</td><td class="num">${r.darts?Math.round(100*r.hits/r.darts)+'%':'–'}</td></tr>`).join('')}</tbody></table></div><p class="muted" style="font-size:.85rem">Rekord to najmniej rzutów potrzebnych do trafienia całej tarczy od 1 do bulla.</p></section>`}
+/* ---- trening wykończeń ---- */
+const FRNG={e:['Łatwe 2–40',2,40],m:['Średnie 41–100',41,100],h:['Trudne 101–170',101,170],a:['Wszystkie 2–170',2,170]};
+const finDay=()=>new Date().toLocaleDateString('sv');
+function finTarget(rng){const [,lo,hi]=FRNG[rng],c=[];for(let x=lo;x<=hi;x++)if(dCheckout(x,3))c.push(x);return c[Math.floor(Math.random()*c.length)]}
+function finNew(f){f.target=finTarget(f.rng);f.rem=f.target;f.darts=[];f.end=null;f.route=false}
+function finRecord(f){
+  const p=S.players[f.pid];if(!p)return;const ok=f.end==='ok',fin=JSON.parse(JSON.stringify(p.fin||{n:0,ok:0,t:{}}));
+  fin.n++;if(ok)fin.ok++;const e=fin.t[f.target]||[0,0];e[0]++;if(ok)e[1]++;fin.t[f.target]=e;
+  f.sess.n++;if(ok)f.sess.ok++;
+  let gx=p.gx||0,fg=p.fgd&&p.fgd.d===finDay()?p.fgd:{d:finDay(),n:0};
+  if(ok&&fg.n<20){const g=Math.min(2,20-fg.n);gx+=g;fg=Object.assign({},fg,{n:fg.n+g});f.gem=g}else f.gem=0;
+  put('players',f.pid,Object.assign({},p,{fin,gx,fgd:fg}))}
+function dFinThrow(n){
+  const f=ui.dfin;if(!f||f.end)return;const t=dtok(n,n===0?1:ui.dmod);
+  if(!t){ui.dmod=1;toast('Takiego pola nie ma w rzutkach.');render();return}
+  ui.dmod=1;f.darts.push(t);const r=f.rem-DMAP[t].v;
+  if(r===0&&DMAP[t].d){f.rem=0;f.end='ok'}else if(r<=1)f.end='bust';else f.rem=r;
+  if(!f.end&&f.darts.length>=3)f.end='miss';
+  if(f.end)finRecord(f);render()}
+function finCard(){
+  const ps=plist();if(!ps.length)return'';const fs=ui.dfinset;if(!fs.pid||!S.players[fs.pid])fs.pid=ps[0].id;
+  const pr=S.players[fs.pid].fin;
+  return`<section class="card stack"><h3>🎯 Trening wykończeń</h3><p class="muted" style="font-size:.9rem">Losujemy liczbę do zamknięcia (double out) i masz na to trzy rzuty. Za udane wykończenie dostajesz klejnoty (2, do 20 dziennie).</p>
+   <div class="pick">${ps.map(q=>`<button class="pk ${q.id===fs.pid?'on t':''}" data-act="dfinpick" data-id="${q.id}">${avb(q.av,32)}<span>${esc(q.name)}</span></button>`).join('')}</div>
+   <div class="seg">${Object.keys(FRNG).map(k=>`<button data-act="dfinrng" data-v="${k}" class="${fs.rng===k?'on':''}">${FRNG[k][0]}</button>`).join('')}</div>
+   ${pr&&pr.n?`<p class="muted" style="font-size:.9rem">Skuteczność: <b>${Math.round(100*pr.ok/pr.n)}%</b> (${pr.ok} z ${pr.n} prób)</p>`:''}
+   <div><button class="btn pri" data-act="dfinstart">Zaczynamy trening</button></div></section>`}
+function viewDfin(){
+  const f=ui.dfin,p=S.players[f.pid];if(!p){ui.dfin=null;return viewDplay()}
+  const route=dCheckout(f.rem,3-f.darts.length),r0=dCheckout(f.target,3),mod=ui.dmod,lab=m=>m===3?'T':m===2?'D':'';
+  const pad=Array.from({length:20},(_,i)=>i+1).map(k=>`<button class="dkey" data-act="dfthrow" data-n="${k}">${lab(mod)}${k}</button>`).join('');
+  const slots=[0,1,2].map(i=>{const t=f.darts[i];return`<span class="dslot ${t?'f':''}">${t?esc(dname(t)):'·'}</span>`}).join('');
+  const pr=p.fin||{n:0,ok:0,t:{}};
+  return`<div class="stack"><section class="card stack"><div class="row" style="justify-content:space-between"><div class="row">${avb(p.av,36)}<b>${esc(p.name)}</b></div><span class="chip t">${FRNG[f.rng][0]} · udane ${f.sess.ok}/${f.sess.n}</span></div>
+   <p class="muted" style="text-align:center;margin:0">Zamknij double out</p><div class="fint num">${f.rem}</div>
+   ${f.rem!==f.target?`<p class="muted" style="text-align:center;margin:0">(na starcie było ${f.target})</p>`:''}
+   <div class="dslots" style="justify-content:center">${slots}</div>
+   ${f.end?`<div class="fres ${f.end==='ok'?'ok':'no'}">${f.end==='ok'?'🎯 Zamknięte!'+(f.gem?' +'+f.gem+' 💎':''):f.end==='bust'?'Przebite':'Nie udało się w trzech rzutach'}${f.end!=='ok'&&r0?`<div style="font-weight:600;margin-top:4px">Trasa: ${r0.map(dname).join(' · ')}</div>`:''}</div>
+     <div class="row" style="justify-content:center"><button class="btn pri" data-act="dfnext">Następna liczba</button><button class="btn" data-act="dfquit">Zakończ trening</button></div>`
+   :`${f.route&&route?`<p class="dhint">Trasa: <b>${route.map(dname).join(' · ')}</b></p>`:''}
+     <div class="row" style="justify-content:center"><button class="dmod ${mod===2?'on':''}" data-act="dmod" data-v="2" aria-pressed="${mod===2}">Double</button><button class="dmod ${mod===3?'on':''}" data-act="dmod" data-v="3" aria-pressed="${mod===3}">Triple</button><button class="btn sm" data-act="dfroute">${f.route?'Ukryj trasę':'Pokaż trasę'}</button></div>
+     <div class="dpad">${pad}</div><div class="dpad3"><button class="dkey" data-act="dfthrow" data-n="25">25</button><button class="dkey" data-act="dfthrow" data-n="50">50</button><button class="dkey miss" data-act="dfthrow" data-n="0">Pudło</button></div>
+     <div class="row" style="justify-content:center"><button class="btn" data-act="dfquit">Zakończ trening</button></div>`}
+   ${pr.n?`<p class="muted" style="text-align:center;font-size:.85rem">Łącznie: ${pr.ok} z ${pr.n} (${Math.round(100*pr.ok/pr.n)}%)</p>`:''}</section></div>`}
+/* ---- mapa trafień i trend ---- */
+function dHeat(pid,list){
+  const tc={};let darts=0;
+  list.forEach(m=>{const i=m.ps.indexOf(pid);if(i<0)return;const x=dDerive(dRec(m)).pst[i];darts+=x.darts;for(const k in x.tc)tc[k]=(tc[k]||0)+x.tc[k]});
+  if(darts<9)return'';
+  const mx={s:1,d:1,t:1};BORD.forEach(n=>{mx.s=Math.max(mx.s,tc[n]||0);mx.d=Math.max(mx.d,tc['D'+n]||0);mx.t=Math.max(mx.t,tc['T'+n]||0)});
+  const col=(c,m)=>{if(!c)return'#eef2f6';const a=.18+.82*c/m;return`rgb(${Math.round(255-41*a)},${Math.round(255-215*a)},${Math.round(255-215*a)})`};
+  const pt=(rad,a)=>[100+rad*Math.sin(a),100-rad*Math.cos(a)],R=Math.PI/180;
+  const wedge=(r1,r2,a1,a2)=>{const p1=pt(r2,a1),p2=pt(r2,a2),p3=pt(r1,a2),p4=pt(r1,a1);return`M${p1[0].toFixed(1)} ${p1[1].toFixed(1)}A${r2} ${r2} 0 0 1 ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}L${p3[0].toFixed(1)} ${p3[1].toFixed(1)}A${r1} ${r1} 0 0 0 ${p4[0].toFixed(1)} ${p4[1].toFixed(1)}Z`};
+  let svg='';
+  BORD.forEach((n,i)=>{const a1=(i*18-9)*R,a2=(i*18+9)*R,cs=tc[n]||0,cd=tc['D'+n]||0,ct=tc['T'+n]||0;
+    svg+=`<path d="${wedge(90.5,95,a1,a2)}" fill="${col(cd,mx.d)}" stroke="#fff" stroke-width=".5"><title>D${n}: ${cd}</title></path><path d="${wedge(59.8,90.5,a1,a2)}" fill="${col(cs,mx.s)}" stroke="#fff" stroke-width=".5"><title>${n}: ${cs}</title></path><path d="${wedge(55.3,59.8,a1,a2)}" fill="${col(ct,mx.t)}" stroke="#fff" stroke-width=".5"><title>T${n}: ${ct}</title></path><path d="${wedge(8.9,55.3,a1,a2)}" fill="${col(cs,mx.s)}" stroke="#fff" stroke-width=".5"><title>${n}: ${cs}</title></path>`;
+    const q=pt(104,i*18*R);svg+=`<text class="hmn" x="${q[0].toFixed(1)}" y="${(q[1]+2.5).toFixed(1)}" text-anchor="middle">${n}</text>`});
+  const b25=tc['25']||0,b50=tc['50']||0;
+  svg+=`<circle cx="100" cy="100" r="8.9" fill="${col(b25,Math.max(b25,1))}" stroke="#fff" stroke-width=".5"><title>25: ${b25}</title></circle><circle cx="100" cy="100" r="3.5" fill="${col(b50,Math.max(b50,1))}" stroke="#fff" stroke-width=".5"><title>bull: ${b50}</title></circle>`;
+  let s1=0,d=0,t=0,z=0;for(const k in tc){const c=tc[k];if(k==='0')z+=c;else if(k[0]==='D'||k==='50')d+=c;else if(k[0]==='T')t+=c;else s1+=c}
+  const pc=v=>Math.round(100*v/darts)+'%';
+  const top=Object.entries(tc).filter(e=>e[0]!=='0').sort((a,b)=>b[1]-a[1]).slice(0,5);
+  return`<div><span class="lbl">Mapa trafień (${darts} rzutek)</span><svg class="hm" viewBox="-12 -12 224 224" role="img" aria-label="Mapa trafień na tarczy"><circle cx="100" cy="100" r="99" fill="#2b2d42"/>${svg}</svg>
+   <p class="muted" style="text-align:center;font-size:.85rem">Im ciemniejsza czerwień, tym częściej trafiasz w to pole (osobno pola pojedyncze, double i triple).</p>
+   <div class="dstg"><div class="dst"><b>${pc(s1)}</b><span>pojedyncze</span></div><div class="dst"><b>${pc(d)}</b><span>double i bull</span></div><div class="dst"><b>${pc(t)}</b><span>triple</span></div><div class="dst"><b>${pc(z)}</b><span>pudła</span></div></div>
+   <p class="muted" style="font-size:.85rem">Najczęstsze trafienia: ${top.map(e=>`<b>${dname(e[0])}</b> (${e[1]})`).join(', ')}.</p></div>`}
+function dTrend(pid,list){
+  const pts=list.filter(m=>m.ps.includes(pid)).sort((a,b)=>new Date(a.t)-new Date(b.t)).map(m=>{const x=dDerive(dRec(m)).pst[m.ps.indexOf(pid)];return x.darts?{t:m.t,a:avgOf(x)}:null}).filter(Boolean).slice(-20);
+  if(pts.length<2)return'';
+  const W=300,H=100,lo=Math.min(...pts.map(q=>q.a)),hi=Math.max(...pts.map(q=>q.a)),sp=Math.max(hi-lo,1);
+  const xy=pts.map((q,i)=>[8+i*(W-16)/(pts.length-1),H-14-(q.a-lo)/sp*(H-30)]);
+  const h=Math.floor(pts.length/2),av1=pts.slice(0,h).reduce((a,q)=>a+q.a,0)/h,av2=pts.slice(h).reduce((a,q)=>a+q.a,0)/(pts.length-h),df=av2-av1;
+  return`<div><span class="lbl">Średnia w kolejnych meczach (ostatnie ${pts.length})</span><svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:420px;display:block" role="img" aria-label="Wykres średniej">
+   <polyline points="${xy.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--ball)" stroke-width="2.500" stroke-linejoin="round"/>
+   ${xy.map((q,i)=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3" fill="var(--ball)"><title>${f1d(pts[i].a)}</title></circle>`).join('')}
+   <text x="4" y="10" font-size="9" fill="var(--muted)">${f1d(hi)}</text><text x="4" y="${H-2}" font-size="9" fill="var(--muted)">${f1d(lo)}</text></svg>
+   <p class="muted" style="font-size:.85rem">Druga połowa tych meczów: <b>${df>=0?'+':''}${f1d(df)}</b> względem pierwszej. Ostatni mecz: ${f1d(pts[pts.length-1].a)}.</p></div>`}
+function dFinStats(pid){
+  const f=(S.players[pid]||{}).fin;if(!f||!f.n)return'';
+  const w=Object.entries(f.t).filter(e=>e[1][0]>=2).map(e=>[+e[0],e[1][1]/e[1][0],e[1][0]]).sort((a,b)=>a[1]-b[1]||b[2]-a[2]).slice(0,5);
+  return`<div><span class="lbl">Trening wykończeń</span><p class="muted" style="font-size:.9rem">Skuteczność <b>${Math.round(100*f.ok/f.n)}%</b> (${f.ok} z ${f.n}).${w.length?' Najtrudniejsze liczby: '+w.map(x=>`<b>${x[0]}</b> (${Math.round(100*x[1])}%)`).join(', ')+'.':''}</p></div>`}
 function viewDstat(){
   const now=new Date();
   const inP=m=>{const t=new Date(m.t);return ui.dper==='all'||(ui.dper==='year'&&t.getFullYear()===now.getFullYear())||(ui.dper==='month'&&t.getFullYear()===now.getFullYear()&&t.getMonth()===now.getMonth())};
@@ -2556,7 +2647,7 @@ function viewDstat(){
    ${rows.length?`<div class="tw"><table class="dtab"><thead><tr><th>#</th><th>Gracz</th><th title="Mecze wygrane:przegrane">Bilans</th><th title="Mecze rozegrane">Mecze</th><th title="Legi wygrane:przegrane">Legi</th><th title="Średnia z trzech rzutów">Śr.</th><th>100+</th><th>180</th><th title="Najwyższe wykończenie">Wykoń.</th><th title="Najmniej rzutów w wygranym legu">Najl. leg</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left;font-weight:800">${esc(S.players[r.id].name)}</td><td><b class="num">${r.w}:${r.g-r.w}</b></td><td>${r.g}</td><td>${r.legW}:${r.legL}</td><td>${r.darts?f1d(3*r.pts/r.darts):'–'}</td><td>${r.v100}</td><td>${r.v180}</td><td>${r.hiCo||'–'}</td><td>${r.bestLeg||'–'}</td></tr>`).join('')}</tbody></table></div>
    <p class="muted" style="font-size:.85rem">Średnia to punkty na trzy rzuty (przebite kolejki liczą się jako zero). 100+ to kolejki za co najmniej 100 punktów, 180 to maksymalna kolejka.</p>
    <div><span class="lbl">Szczegóły gracza</span><div class="pick">${rows.map(r=>`<button class="pk ${cur&&cur.id===r.id?'on t':''}" data-act="dsel" data-id="${r.id}">${avb(S.players[r.id].av,32)}<span>${esc(S.players[r.id].name)}</span></button>`).join('')}</div></div>
-   ${cur?dPlayerCard(cur):''}`:`<p class="muted" style="text-align:center">Brak zapisanych meczów w tym okresie.</p>`}</section></div>`}
+   ${cur?dPlayerCard(cur)+dHeat(cur.id,list)+dTrend(cur.id,list)+dFinStats(cur.id):''}`:`<p class="muted" style="text-align:center">Brak zapisanych meczów w tym okresie.</p>`}</section></div>`}
 Object.assign(H,{
  game:d=>{
   ui.game=d.v||null;ui.confirm=null;ui.edit=null;ui.prof=null;ui.tview=null;
@@ -2569,6 +2660,13 @@ Object.assign(H,{
  dmod:d=>{ui.dmod=ui.dmod===+d.v?1:+d.v;render()},
  dthrow:d=>dThrow(+d.n),
  dundo:dUndo,
+ dfinpick:d=>{ui.dfinset.pid=d.id;render()},
+ dfinrng:d=>{ui.dfinset.rng=d.v;render()},
+ dfinstart:()=>{const fs=ui.dfinset;if(!fs.pid)return;ui.dfin={pid:fs.pid,rng:fs.rng,sess:{n:0,ok:0}};finNew(ui.dfin);ui.dmod=1;render();window.scrollTo(0,0)},
+ dfthrow:d=>dFinThrow(+d.n),
+ dfnext:()=>{finNew(ui.dfin);ui.dmod=1;render()},
+ dfquit:()=>{ui.dfin=null;ui.dmod=1;render()},
+ dfroute:()=>{ui.dfin.route=!ui.dfin.route;render()},
  dtsel:d=>{const a=ui.dtsetup.sel,i=a.indexOf(d.id);i>=0?a.splice(i,1):a.push(d.id);render()},
  dtfmt:d=>{ui.dtsetup[d.k]=+d.v;render()},
  dtstart:()=>{const ts=ui.dtsetup;if(ts.sel.length<3)return;const nmEl=document.getElementById('dt-name');if(nmEl)ts.name=nmEl.value;
