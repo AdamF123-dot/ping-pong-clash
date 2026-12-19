@@ -111,3 +111,4 @@ Po wejściu do aplikacji pojawia się pytanie „W co dzisiaj gramy?” z wybore
 - **Statystyki:** mapa trafień na tarczy (osobno pola pojedyncze, double i triple), udział double/triple/pudeł oraz wykres średniej w kolejnych meczach.
 - **Czyszczenie tarczy** (dart): zamaluj każde pole tarczy – single zewnętrzny i wewnętrzny (2 trafienia), double i triple każdej liczby oraz 25 i bull. Solo, razem (współpraca) lub na wyścig; każdy gracz wybiera kolor, tarcza pokazuje, kto które pole zamalował. „Zapisz i dokończ później”, wznawianie, historia i statystyki.
 - Muzyka wejścia gra teraz **przed rozpoczęciem gry** (każdy zawodnik do Stop, potem następny), także w ATC i czyszczeniu tarczy.
+- Dart: „Zapisz i dokończ później” także w 301/501/701 i Around the Clock (wznawianie z zakładki Mecz); naprawiony wynik na górnym pasku (kolejka nie jest już odejmowana drugi raz).

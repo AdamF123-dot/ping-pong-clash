@@ -1149,6 +1149,7 @@ let _dEx=null;
 function dExtraAll(){const k=Object.keys(S.darts).sort().join(',');if(_dEx&&_dEx.k===k)return _dEx.v;const v={};
   Object.values(S.darts).forEach(m=>{
     const o=id=>v[id]||(v[id]={atcW:0,atcBest:0,botW:0,botVW:0});
+    if(isO(m))return;
     if(isA(m)&&m.w&&m.w!=='bot'){const e=o(m.w);e.atcW++;const i=m.ps.indexOf(m.w),d=aDerive({ps:m.ps,first:m.first,tk:m.tk?m.tk.split(' '):[]});if(i>=0&&d.winner===i)e.atcBest=e.atcBest?Math.min(e.atcBest,d.darts[i]):d.darts[i]}
     if(m.bot&&m.w===m.ps[0]){const e=o(m.ps[0]);e.botW++;if(m.bot.level==='vhard')e.botVW++}});
   _dEx={k,v};return v}
@@ -1574,7 +1575,7 @@ const seedPick=(arr,seed,n)=>arr.map(x=>[hsh(seed+x[0]),x]).sort((a,b)=>a[0]-b[0
 function dRange(pid,from,to){
   const o={g:0,w:0,legW:0,v100:0,v140:0,v180:0,t20:0,b50:0,darts:0,pts:0,hiCo:0,atcG:0,botW:0};
   Object.values(S.darts).forEach(m=>{const t=new Date(m.t).getTime();if(t<from||t>=to)return;const i=m.ps.indexOf(pid);if(i<0)return;
-    if(isC(m))return;
+    if(isC(m)||isO(m))return;
     if(isA(m)){o.atcG++;if(m.bot&&m.w===pid)o.botW++;return}
     const d=dDerive(dRec(m)),x=d.pst[i];o.g++;if(d.winner===i)o.w++;o.legW+=x.legW;o.v100+=x.v100;o.v140+=x.v140;o.v180+=x.v180;o.t20+=x.tc.T20||0;o.b50+=x.tc['50']||0;o.darts+=x.darts;o.pts+=x.pts;o.hiCo=Math.max(o.hiCo,x.hiCo);if(m.bot&&m.w===pid)o.botW++});
   return o}
@@ -2387,8 +2388,8 @@ function cRow(m){
    <div class="mmeta"><span>${fmtShort(m.t)} ${fmtTime(m.t)}</span><span>Czyszczenie tarczy · ${m.kind==='solo'?'solo':m.kind==='coop'?'razem':'na wyścig'}</span>${m.open?`<span><b>w toku:</b> zostało ${d.left} z ${d.total} pól</span>`:`<span>rzuty: ${d.tdarts}</span>`}</div></div>
    <div class="row" style="flex-direction:column;align-items:stretch">${m.open?`<button class="btn sm pri" data-act="cresume" data-id="${m.id}">Wznów</button>`:''}<button class="btn sm danger ${ui.confirm==='dd'+m.id?'ask':''}" data-act="ddel" data-id="${m.id}">${ui.confirm==='dd'+m.id?'Usunąć?':'Usuń'}</button></div></div>`}
 function cOpenCard(){
-  const o=clist().filter(m=>m.open);if(!o.length)return'';
-  return`<section class="card stack"><h3>Rozpoczęte czyszczenia tarczy</h3>${o.map(m=>{const d=cRes(m);return`<div class="kitrow">${cBoard(d.own,m.cols||[],90)}<div style="flex:1;min-width:140px"><b>${m.ps.map(id=>esc(nm(id))).join(', ')}</b><div class="muted" style="font-size:.85rem">${fmtShort(m.t)} · ${m.kind==='solo'?'solo':m.kind==='coop'?'razem':'na wyścig'} · zostało ${d.left} z ${d.total}</div></div><button class="btn sm pri" data-act="cresume" data-id="${m.id}">Wznów</button><button class="btn sm danger ${ui.confirm==='dd'+m.id?'ask':''}" data-act="ddel" data-id="${m.id}">${ui.confirm==='dd'+m.id?'Usunąć?':'Usuń'}</button></div>`}).join('')}</section>`}
+  const oo=Object.values(S.darts).filter(isO).sort((a,b)=>b.t.localeCompare(a.t)),o=clist().filter(m=>m.open);if(!o.length&&!oo.length)return'';
+  return`<section class="card stack"><h3>Niedokończone mecze</h3>${oo.map(oRow).join('')}${o.map(m=>{const d=cRes(m);return`<div class="kitrow">${cBoard(d.own,m.cols||[],90)}<div style="flex:1;min-width:140px"><b>${m.ps.map(id=>esc(nm(id))).join(', ')}</b><div class="muted" style="font-size:.85rem">${fmtShort(m.t)} · ${m.kind==='solo'?'solo':m.kind==='coop'?'razem':'na wyścig'} · zostało ${d.left} z ${d.total}</div></div><button class="btn sm pri" data-act="cresume" data-id="${m.id}">Wznów</button><button class="btn sm danger ${ui.confirm==='dd'+m.id?'ask':''}" data-act="ddel" data-id="${m.id}">${ui.confirm==='dd'+m.id?'Usunąć?':'Usuń'}</button></div>`}).join('')}</section>`}
 function cStatCard(){
   const l=clist().filter(m=>!m.open);if(!l.length)return'';
   const by={};
@@ -2493,6 +2494,7 @@ function viewAlive(){
    <div class="dvisit"><div class="dslots">${slot(0)}${slot(1)}${slot(2)}</div><div class="dvs"><span class="muted">${botTurn?'🤖 ':''}${esc(names[cur])}: cel</span><b class="num">${tgt}</b></div></div>
    <div class="row" style="justify-content:center;gap:12px"><button class="dkey" style="min-width:140px;min-height:84px;font-size:1.3rem" data-act="athit" ${dis}>Trafiłem ${tgt==='BULL'?'bull':tgt}</button><button class="dkey miss" style="min-width:110px;min-height:84px;font-size:1.1rem" data-act="atmiss" ${dis}>Pudło</button></div>
    <div class="row" style="justify-content:center"><button class="btn" data-act="dundo" ${L.tk.length?'':'disabled'}>↩ Cofnij rzut</button>
+    <button class="btn" data-act="dsavelater">💾 Zapisz i dokończ później</button>
     <button class="btn danger ${ui.confirm==='ddrop'?'ask':''}" data-act="ddrop">${ui.confirm==='ddrop'?'Na pewno przerwać?':'Przerwij mecz'}</button></div>
    <p class="muted" style="font-size:.85rem;text-align:center">Naciśnij „Trafiłem”, gdy rzutka wbije się w aktualne pole (pojedyncze, double albo triple). Każda kolejka to 3 rzuty, a trafienie przesuwa cel o jedno pole dalej. Po 20 celem jest bull (25 albo 50).</p></section></div>`}
 /* ---- mecz na żywo ---- */
@@ -2523,16 +2525,17 @@ function viewDlive(){
      ${dDetails(L,d)}
      <div class="row"><button class="btn pri" data-act="dsave">Zapisz mecz</button><button class="btn" data-act="dsaverm">Zapisz i rewanż</button><button class="btn" data-act="dundo">Cofnij ostatni rzut</button>
      <button class="btn danger ${ui.confirm==='ddrop'?'ask':''}" data-act="ddrop">${ui.confirm==='ddrop'?'Na pewno odrzucić?':'Odrzuć mecz'}</button></div></section></div>`}
-  const strip=`<div class="dstrip" aria-live="polite">${L.ps.map((id,i)=>{const on=i===cur,rr=on&&d.visit.length?Math.max(0,d.rem[i]-vsum):d.rem[i];return`<div class="ds ${on?'on':''}"><span>${esc(names[i])}</span><b class="num">${rr}</b>${on&&d.visit.length?`<small>−${vsum}</small>`:''}</div>`}).join('')}</div>`;
+  const strip=`<div class="dstrip" aria-live="polite">${L.ps.map((id,i)=>{const on=i===cur,rr=d.rem[i];return`<div class="ds ${on?'on':''}"><span>${esc(names[i])}</span><b class="num">${rr}</b>${on&&d.visit.length?`<small>−${vsum}</small>`:''}</div>`}).join('')}</div>`;
   return`<div class="stack"><section class="card stack">${strip}
    <div class="row" style="justify-content:space-between"><span class="chip t">${esc(dChip(L))}</span><button class="btn sm ${ui.dvoice?'pri':''}" data-act="dvoice" aria-pressed="${ui.dvoice}" style="${ui.dvoice?'font-size:.9rem;padding:6px 14px':''}">🔊 Głos: ${ui.dvoice?'wł.':'wył.'}</button></div>
    ${musRow()}<div class="dplayers">${players}</div>
-   <div class="dvisit"><div class="dslots">${slot(0)}${slot(1)}${slot(2)}</div><div class="dvs"><span class="muted">${botTurn?'🤖 ':''}${esc(names[cur])}: kolejka</span><b class="num">${vsum}</b>${d.visit.length?`<span class="muted">zostanie ${Math.max(0,d.rem[cur]-vsum)}</span>`:''}</div></div>
+   <div class="dvisit"><div class="dslots">${slot(0)}${slot(1)}${slot(2)}</div><div class="dvs"><span class="muted">${botTurn?'🤖 ':''}${esc(names[cur])}: kolejka</span><b class="num">${vsum}</b>${d.visit.length?`<span class="muted">zostało ${d.rem[cur]}</span>`:''}</div></div>
    ${hint?`<p class="dhint">Wykończenie: <b>${hint.map(dname).join(' · ')}</b></p>`:''}
    <div class="row" style="justify-content:center"><button class="dmod ${mod===2?'on':''}" data-act="dmod" data-v="2" ${dis} aria-pressed="${mod===2}">Double</button><button class="dmod ${mod===3?'on':''}" data-act="dmod" data-v="3" ${dis} aria-pressed="${mod===3}">Triple</button></div>
    <div class="dpad">${pad}</div>
    <div class="dpad3"><button class="dkey" data-act="dthrow" data-n="25" ${dis}>25</button><button class="dkey" data-act="dthrow" data-n="50" ${dis}>50</button><button class="dkey miss" data-act="dthrow" data-n="0" ${dis}>Pudło</button></div>
    <div class="row" style="justify-content:center"><button class="btn" data-act="dundo" ${L.tk.length?'':'disabled'}>↩ Cofnij rzut</button>
+    <button class="btn" data-act="dsavelater">💾 Zapisz i dokończ później</button>
     <button class="btn danger ${ui.confirm==='ddrop'?'ask':''}" data-act="ddrop">${ui.confirm==='ddrop'?'Na pewno przerwać?':'Przerwij mecz'}</button></div>
    <p class="muted" style="font-size:.85rem;text-align:center">${mod===3?'Triple: teraz wybierz liczbę (np. 20 = 60).':mod===2?'Double: teraz wybierz liczbę (np. 20 = 40, 25 = 50).':'Kliknij liczbę, którą trafiłeś. Przed liczbą kliknij Double albo Triple, jeśli trafiłeś w pole podwójne lub potrójne.'} Każda kolejka to 3 rzuty.</p>
   </section></div>`}
@@ -2581,7 +2584,7 @@ function dStart(first){dMusicPrime();if(ui.dsetup.mode==='clr')return cStart(fir
   ui.dmod=1;saveD();keepAwake();render();window.scrollTo(0,0)}
 async function dSave(rematch){if(!ui.dmfull)dMusicStop();if(ui.dlive&&ui.dlive.mode==='clr')return cSave(!!rematch,0);
   const L=ui.dlive,d=dDer(L);if(!d.done)return;
-  const id=uid(),rec={id,t:new Date().toISOString(),st:L.st,ps:L.ps,pn:L.ps.map((i,k)=>dN(L,k)),start:L.start,sets:L.sets,legs:L.legs,dbl:L.dbl,first:L.first,tk:L.tk.join(' '),w:L.ps[d.winner]};
+  const id=L.rid||uid(),rec={id,t:new Date().toISOString(),st:L.st,ps:L.ps,pn:L.ps.map((i,k)=>dN(L,k)),start:L.start,sets:L.sets,legs:L.legs,dbl:L.dbl,first:L.first,tk:L.tk.join(' '),w:L.ps[d.winner]};
   rec.ks=L.ps.map((id,i)=>L.bot&&i===L.bot.i?null:kitSnap(liveKit(L,i)));
   if(L.bot)rec.bot={level:L.bot.level,name:L.bot.name};
   if(L.mode==='atc')rec.mode='atc';
@@ -2592,7 +2595,7 @@ async function dSave(rematch){if(!ui.dmfull)dMusicStop();if(ui.dlive&&ui.dlive.m
   else{ui.tab=L.tid?'dtour':'dhist';await put('darts',id,rec);if(L.tid)dtAdvance(rec);toast('Mecz zapisany.'+(L.mode==='atc'?'':dGain(before,L,rb)))}}
 function dGain(b,L,rb){const a=computeProgress(),out=[];L.ps.forEach(id=>{if(!S.players[id]||!a[id])return;const c=a[id].gems-((b[id]||{}).gems||0);if(c>0)out.push(nm(id)+' +'+c+' '+GEMW(c));const o=DUNL.filter(u=>u[2]>((b[id]||{}).dpts||0)&&u[2]<=a[id].dpts);o.forEach(u=>out.push(nm(id)+' odblokowuje: '+unlockLabel(u)));KUNL.filter(u=>u[2]>((b[id]||{}).dpts||0)&&u[2]<=a[id].dpts).forEach(u=>out.push(nm(id)+' odblokowuje ulepszenie zestawu: '+KOPTS[u[0]][0]+' '+(KOPTS[u[0]][1].find(x=>x[0]===u[1])||[,u[1]])[1]));(a[id].dmedals||[]).filter(m=>!((b[id]||{}).dmedals||[]).includes(m)).forEach(m=>out.push(nm(id)+' zdobywa medal: '+DMEDALS.find(q=>q.id===m).n));if(a[id].dpts&&dLevel(a[id].dpts)>dLevel((b[id]||{}).dpts||0))out.push(nm(id)+' awansuje na poziom '+dLevel(a[id].dpts)+' w darcie');const nw=dRewards(id).out.length-((rb||{})[id]||0);if(nw>0)out.push(nm(id)+' ma '+nw+' '+plural(nw,'nagrodę','nagrody','nagród')+' do odebrania w Sklepie')});return out.length?' '+out.join('. ')+'.':''}
 /* ---- historia ---- */
-const isA=m=>m.mode==='atc',isC=m=>m.mode==='clr',isX=m=>isA(m)||isC(m);
+const isO=m=>!!(m.open&&m.live),isA=m=>m.mode==='atc'&&!m.live,isC=m=>m.mode==='clr',isX=m=>isA(m)||isC(m)||isO(m);
 const alist=()=>Object.values(S.darts).filter(isA).sort((a,b)=>b.t.localeCompare(a.t));
 const dlist=()=>Object.values(S.darts).filter(m=>!isX(m)).sort((a,b)=>b.t.localeCompare(a.t));
 const kitMeta=m=>m.ks&&m.ks.some(Boolean)?`<span class="kmeta">${m.ks.map((k,i)=>k?dartSvg(k,26)+' '+esc(k.n):'').filter(Boolean).join(' · ')}</span>`:'';
@@ -2601,7 +2604,9 @@ function aRow(m){
   return`<div class="mrow" style="grid-template-columns:1fr auto;align-items:start"><div style="min-width:0"><div style="display:flex;flex-direction:column;gap:6px">${m.ps.map((id,i)=>`<div class="mp">${dAvb(id,36)}<span style="${d.winner===i?'font-weight:900':''}">${esc(nm(id,m.pn&&m.pn[i]))}${d.winner===i?' 🏆':''}</span><b class="num" style="margin-left:auto;padding-left:10px">${d.done&&d.winner===i?'bull':(d.pos[i]>20?'bull':d.pos[i]-1)}</b></div>`).join('')}</div>
    <div class="mmeta"><span>${fmtShort(m.t)} ${fmtTime(m.t)}</span><span>Around the Clock</span><span>rzuty: ${m.ps.map((_,i)=>d.darts[i]).join(' / ')}</span>${m.bot?`<span>🤖 ${esc(m.bot.name)}</span>`:''}${kitMeta(m)}</div></div>
    <button class="btn sm danger ${ui.confirm==='dd'+m.id?'ask':''}" data-act="ddel" data-id="${m.id}">${ui.confirm==='dd'+m.id?'Usunąć?':'Usuń'}</button></div>`}
+function oRow(m){return`<div class="mrow" style="grid-template-columns:1fr auto;align-items:start"><div style="min-width:0"><div style="display:flex;flex-direction:column;gap:6px">${m.ps.map((id,i)=>`<div class="mp">${dAvb(id,32)}<span>${esc(nm(id,m.pn&&m.pn[i]))}</span></div>`).join('')}</div><div class="mmeta"><span>${fmtShort(m.t)} ${fmtTime(m.t)}</span><span>${m.mode==='atc'?'Around the Clock':m.start+' · w toku'}</span><span><b>niedokończony mecz</b></span></div></div><div class="row" style="flex-direction:column;align-items:stretch"><button class="btn sm pri" data-act="cresume" data-id="${m.id}">Wznów</button><button class="btn sm danger ${ui.confirm==='dd'+m.id?'ask':''}" data-act="ddel" data-id="${m.id}">${ui.confirm==='dd'+m.id?'Usunąć?':'Usuń'}</button></div></div>`}
 function dRow(m){
+  if(isO(m))return oRow(m);
   if(isC(m))return cRow(m);
   if(isA(m))return aRow(m);
   const d=dDerive(dRec(m)),multi=m.sets>1,open=ui.dopen===m.id;
@@ -2771,7 +2776,8 @@ Object.assign(H,{
  cthrow:d=>cThrow(+d.n),
  ccol:d=>{const s=ui.dsetup;s.cc=s.cc||{};s.cc[d.pid]=+d.c;saveD();render()},
  csavelater:()=>cSave(false,1),
- cresume:d=>{const m=S.darts[d.id];if(!m||ui.dlive)return ui.dlive&&toast('Najpierw dokończ trwający mecz.');ui.dlive={mode:'clr',ps:m.ps,pn:m.pn,first:m.first,tk:m.tk?m.tk.split(' ').filter(Boolean):[],st:m.st,cols:m.cols,kind:m.kind,bull:m.bull,rid:m.id,kit:m.ps.map(()=>null)};dMusicStop();ui.dwalk=null;ui.tab='dplay';ui.dmod=1;saveD();render();window.scrollTo(0,0)},
+ dsavelater:async()=>{const L=ui.dlive;if(!L)return;dMusicStop();const rec={id:L.rid||uid(),t:new Date().toISOString(),st:L.st,ps:L.ps,pn:L.ps.map((i,k)=>dN(L,k)),mode:L.mode==='atc'?'atc':'x01',start:L.start,sets:L.sets,legs:L.legs,dbl:L.dbl,first:L.first,tk:L.tk.join(' '),open:1,live:JSON.parse(JSON.stringify(L))};ui.dlive=null;ui.dwalk=null;saveD();ui.tab='dplay';await put('darts',rec.id,rec);toast('Zapisano. Dokończycie później w zakładce Mecz.')},
+ cresume:d=>{const m=S.darts[d.id];if(!m)return;if(ui.dlive){toast('Najpierw dokończ trwający mecz.');return}if(m.live){ui.dlive=Object.assign(JSON.parse(JSON.stringify(m.live)),{rid:m.id});dMusicStop();ui.dwalk=null;ui.tab='dplay';ui.dmod=1;saveD();render();window.scrollTo(0,0);return}ui.dlive={mode:'clr',ps:m.ps,pn:m.pn,first:m.first,tk:m.tk?m.tk.split(' ').filter(Boolean):[],st:m.st,cols:m.cols,kind:m.kind,bull:m.bull,rid:m.id,kit:m.ps.map(()=>null)};dMusicStop();ui.dwalk=null;ui.tab='dplay';ui.dmod=1;saveD();render();window.scrollTo(0,0)},
  dtsel:d=>{const a=ui.dtsetup.sel,i=a.indexOf(d.id);i>=0?a.splice(i,1):a.push(d.id);render()},
  dtfmt:d=>{ui.dtsetup[d.k]=+d.v;render()},
  dtstart:()=>{const ts=ui.dtsetup;if(ts.sel.length<3)return;const nmEl=document.getElementById('dt-name');if(nmEl)ts.name=nmEl.value;
